@@ -1,0 +1,511 @@
+{
+  "branches": [
+    {
+      "id": "b_photo",
+      "name": "摄影·出片",
+      "icon": "◎",
+      "color": "#6FE3C4",
+      "desc": "从随手拍到成片，把光线、机位和后期串成一条可复用的出片流程"
+    },
+    {
+      "id": "b_portrait",
+      "name": "人像与光线",
+      "icon": "☀",
+      "color": "#F5B455",
+      "desc": "把人拍好看的核心不是滤镜，而是判断光从哪来、脸该朝哪转"
+    },
+    {
+      "id": "b_frame",
+      "name": "构图与取景",
+      "icon": "▣",
+      "color": "#8FB7FF",
+      "desc": "构图不是背规则，而是决定观众第一眼看哪里、视线怎么走"
+    },
+    {
+      "id": "b_style",
+      "name": "穿搭与氛围",
+      "icon": "❖",
+      "color": "#FF8FA3",
+      "desc": "穿对了衣服，画面已经成功一半：色彩、材质和场景要互相成全"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n_phone_exposure",
+      "branch": "b_photo",
+      "title": "手机出片先学曝光补偿",
+      "essence": "手机自动测光总按平均亮度算，点哪测光、往哪拉曝光，比换手机更能决定成片",
+      "keywords": ["手机摄影", "曝光补偿", "对焦", "测光", "随手拍"],
+      "triggers": ["用手机怎么拍出相机感", "探店时画面总是忽明忽暗", "逆光拍人脸是黑的怎么办"],
+      "moves": [
+        {"t": "长按主体锁 AE/AF，再上下拖小太阳 ±0.7EV", "why": "锁定后重新构图不会跑焦跑曝光"},
+        {"t": "拍白色墙面加 1EV，拍深色咖啡减 0.3EV", "why": "相机默认把白当灰，白加黑减"},
+        {"t": "打开网格和水平仪，先保证横平竖直", "why": "歪斜比糊更难后期救"},
+        {"t": "擦镜头再用 1x，别用 2x 数码变焦", "why": "2x 多为裁切，细节直接掉一半"}
+      ],
+      "prereq": [],
+      "mastery": 80,
+      "usedCount": 6,
+      "lastUsed": "2026-11-26",
+      "sources": [
+        {"title": "手机摄影入门：搞懂曝光补偿，随手拍也不翻车", "up": "极地手记", "url": "https://www.bilibili.com/video/BV1GJ411x7hE", "duration": 638, "ts": [{"t": 72, "label": "锁定对焦与测光"}, {"t": 241, "label": "白加黑减"}]},
+        {"title": "为什么你的手机照片总发灰？", "up": "小鹿Lawrence", "url": "https://www.bilibili.com/video/BV1i5411c7xq", "duration": 512, "ts": [{"t": 118, "label": "先擦镜头"}, {"t": 336, "label": "曝光补偿"}]}
+      ]
+    },
+    {
+      "id": "n_cafe_scene",
+      "branch": "b_photo",
+      "title": "咖啡店出片的四个机位",
+      "essence": "探店不是找最漂亮的角落，而是找一处能控制背景、又能让脸吃到光的位置",
+      "keywords": ["探店", "咖啡店", "机位", "氛围感", "出片"],
+      "triggers": ["明天要去咖啡店拍照", "咖啡店人多怎么取景", "想拍出松弛感探店照"],
+      "moves": [
+        {"t": "先选靠窗座位，让脸与窗成 45°，别正对窗", "why": "正对窗会把脸拍平，侧一点有过渡"},
+        {"t": "背景离人至少 1.5 米，手机开人像 2x", "why": "背景远了才会虚，贴墙拍一定乱"},
+        {"t": "把杯子放在画面右下三分之一，别挡下巴", "why": "前景给画面一个由头，不抢脸"},
+        {"t": "等店员走过再按，或连拍 10 张挑一张", "why": "动态路人比摆拍更像真实探店"}
+      ],
+      "prereq": ["n_phone_exposure"],
+      "mastery": 56,
+      "usedCount": 3,
+      "lastUsed": "2026-11-18",
+      "sources": [
+        {"title": "咖啡店拍照全攻略：4 个机位拍出松弛感", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1Kz4y1X7Yb", "duration": 864, "ts": [{"t": 95, "label": "靠窗座位"}, {"t": 372, "label": "背景距离"}]},
+        {"title": "探店怎么拍不像打卡照", "up": "猫弟Azz", "url": "https://www.bilibili.com/video/BV1pV411e7hT", "duration": 601, "ts": [{"t": 88, "label": "先找光"}, {"t": 255, "label": "连拍选片"}]}
+      ]
+    },
+    {
+      "id": "n_night_blue",
+      "branch": "b_photo",
+      "title": "蓝调时刻的夜景曝光",
+      "essence": "日落后 20–40 分钟的蓝调时刻，天空还有细节、灯已经亮，是夜景唯一不靠后期的窗口",
+      "keywords": ["夜景", "蓝调时刻", "慢门", "手机夜景", "城市灯光"],
+      "triggers": ["晚上怎么拍城市夜景", "天黑了拍人总是糊", "想拍蓝色天空和灯光"],
+      "moves": [
+        {"t": "日落后 25 分钟开拍，天空亮度与灯接近", "why": "再晚天空死黑，灯会过曝"},
+        {"t": "手机夜景模式手持 2 秒，靠栏杆或放桌上", "why": "曝光越长噪点越少，但手抖会糊"},
+        {"t": "点灯测光后拉低 1EV，保住灯牌高光", "why": "灯光过曝没有细节，暗部可后提"},
+        {"t": "人像快门 1/60s 起，让模特站定数 3 秒", "why": "夜景人像最怕慢门加微动"}
+      ],
+      "prereq": ["n_phone_exposure"],
+      "mastery": 38,
+      "usedCount": 1,
+      "lastUsed": "2026-11-08",
+      "sources": [
+        {"title": "蓝调时刻只有 30 分钟，夜景这样拍", "up": "Thomas看看世界", "url": "https://www.bilibili.com/video/BV1c54y1J7qM", "duration": 905, "ts": [{"t": 60, "label": "蓝调时间窗"}, {"t": 288, "label": "手机夜景"}]},
+        {"title": "手机夜景模式到底怎么用", "up": "极地手记", "url": "https://www.bilibili.com/video/BV1Q3411k7Wf", "duration": 478, "ts": [{"t": 45, "label": "手持与脚架"}, {"t": 210, "label": "压高光"}]}
+      ]
+    },
+    {
+      "id": "n_color_grade",
+      "branch": "b_photo",
+      "title": "手机调色的三个动作",
+      "essence": "先定白平衡，再压高光提暗部，最后只动一两个颜色，照片就不会脏",
+      "keywords": ["调色", "白平衡", "HSL", "高光", "手机修图"],
+      "triggers": ["照片拍灰了怎么调", "想调出胶片感", "探店照片颜色很脏"],
+      "moves": [
+        {"t": "色温往暖 +8，色调往洋红 +3，先定基调", "why": "白平衡不对，后面怎么调都脏"},
+        {"t": "高光 -25、阴影 +20，对比 +10 以内", "why": "手机动态有限，拉猛了会断层"},
+        {"t": "HSL 只动橙色（肤色）和绿色（环境）", "why": "颜色越少越干净，全调等于没调"},
+        {"t": "最后加 8 颗粒、降 5 清晰度，别过 15", "why": "轻微颗粒能盖住手机涂抹感"}
+      ],
+      "prereq": ["n_phone_exposure"],
+      "mastery": 64,
+      "usedCount": 5,
+      "lastUsed": "2026-11-25",
+      "sources": [
+        {"title": "手机调色别乱拉：白平衡、曲线、HSL", "up": "Thomas看看世界", "url": "https://www.bilibili.com/video/BV1rY411j7vD", "duration": 782, "ts": [{"t": 72, "label": "先定白平衡"}, {"t": 352, "label": "HSL 只动两色"}]},
+        {"title": "3 分钟调出干净的探店色", "up": "猫弟Azz", "url": "https://www.bilibili.com/video/BV1eD4y1t7nB", "duration": 364, "ts": [{"t": 38, "label": "高光阴影"}, {"t": 188, "label": "颗粒"}]}
+      ]
+    },
+    {
+      "id": "n_nine_grid",
+      "branch": "b_photo",
+      "title": "朋友圈九宫格的叙事顺序",
+      "essence": "九宫格不是九张好照片，而是一条从远到近、从环境到细节的视觉动线",
+      "keywords": ["九宫格", "朋友圈", "排版", "组图", "叙事"],
+      "triggers": ["出去玩发朋友圈怎么凑九宫格", "照片太多怎么选九张", "想发一组有故事感的图"],
+      "moves": [
+        {"t": "第 1 张放环境大景，第 5 张放人物半身，最后放细节", "why": "中间是视觉落点，先交代再聚焦"},
+        {"t": "同一组只保留一种主色，最多加一个跳色", "why": "颜色统一，九张才像一组"},
+        {"t": "人物朝向留白，别让脸都看同一个方向", "why": "视线有变化，滑动才有节奏"},
+        {"t": "用 4:3 拍、1:1 裁，边缘留 5% 安全区", "why": "方形裁切不切头，排版不挤"}
+      ],
+      "prereq": ["n_cafe_scene"],
+      "mastery": 47,
+      "usedCount": 4,
+      "lastUsed": "2026-11-22",
+      "sources": [
+        {"title": "朋友圈九宫格排版：从选图到叙事", "up": "小鹿Lawrence", "url": "https://www.bilibili.com/video/BV1yT4y1P7sK", "duration": 559, "ts": [{"t": 66, "label": "远中近顺序"}, {"t": 240, "label": "统一色调"}]},
+        {"title": "九张图怎么发才高级", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1mM4y1A7cR", "duration": 431, "ts": [{"t": 81, "label": "中间放人物"}, {"t": 301, "label": "留白"}]}
+      ]
+    },
+    {
+      "id": "n_travel_photo",
+      "branch": "b_photo",
+      "title": "旅行出片的时间与路线",
+      "essence": "旅行大片七成靠安排：把日出后和日落前留给最想拍的地方，中午只赶路",
+      "keywords": ["旅行", "出片", "黄金时刻", "路线", "旅拍"],
+      "triggers": ["去旅行怎么安排拍照时间", "景点人太多怎么拍", "想拍旅行大片但不会规划"],
+      "moves": [
+        {"t": "日出后 1 小时、日落前 1.5 小时留给主景", "why": "低角度光有方向，中午顶光最平"},
+        {"t": "提前在卫星图标 2 个备选机位，留 40 分钟", "why": "现场找机位最耗时间，也最容易吵"},
+        {"t": "热门点 7:30 前到，或改拍侧门和巷道", "why": "避开人流比后期擦人省事"},
+        {"t": "带 24–70mm 等效焦段，别背三支定焦", "why": "旅行变数大，变焦先保证拍到"}
+      ],
+      "prereq": ["n_night_blue"],
+      "mastery": 28,
+      "usedCount": 0,
+      "lastUsed": null,
+      "sources": [
+        {"title": "旅行摄影的时间表：什么时候去哪里", "up": "Linksphotograph", "url": "https://www.bilibili.com/video/BV1sP411k7fQ", "duration": 1020, "ts": [{"t": 90, "label": "黄金时刻"}, {"t": 410, "label": "备选机位"}]},
+        {"title": "一个人旅拍怎么规划路线", "up": "小鹿Lawrence", "url": "https://www.bilibili.com/video/BV1nG411x7wJ", "duration": 688, "ts": [{"t": 55, "label": "先定主景"}, {"t": 300, "label": "避开人流"}]}
+      ]
+    },
+    {
+      "id": "n_winlight",
+      "branch": "b_portrait",
+      "title": "窗边自然光的三种机位",
+      "essence": "窗户是一块免费的大柔光箱，机位决定脸上的明暗过渡有多长",
+      "keywords": ["窗边", "自然光", "柔光", "室内人像", "侧脸光"],
+      "triggers": ["在咖啡店想拍出氛围感", "室内光线很暗怎么拍", "想拍自然通透的人像"],
+      "moves": [
+        {"t": "让被摄者侧对窗，鼻尖朝光源偏 45°", "why": "过渡区落在颧骨以下，脸最立体"},
+        {"t": "相机离窗 1.2 米内，脸比背景亮 1 档", "why": "离窗越近光比越大，背景自然沉"},
+        {"t": "用白纸或菜单反光补下颌，距离 40cm", "why": "补一点暗部，法令纹不会跳出来"},
+        {"t": "窗光太硬时拉一层白纱，光源面积翻倍", "why": "柔光看面积，不看亮度"}
+      ],
+      "prereq": [],
+      "mastery": 62,
+      "usedCount": 3,
+      "lastUsed": "2026-11-21",
+      "sources": [
+        {"title": "窗边自然光人像，一盏窗户拍出高级感", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1xx411c7mD", "duration": 742, "ts": [{"t": 96, "label": "三种机位"}, {"t": 305, "label": "反光补光"}]},
+        {"title": "室内自然光人像：窗光的方向和距离", "up": "猫弟Azz", "url": "https://www.bilibili.com/video/BV1uA411j7kP", "duration": 528, "ts": [{"t": 64, "label": "侧对窗户"}, {"t": 260, "label": "白纱柔光"}]}
+      ]
+    },
+    {
+      "id": "n_backlight",
+      "branch": "b_portrait",
+      "title": "逆光人像的测光与补光",
+      "essence": "逆光不是把脸拍亮，而是让发丝有轮廓、脸还留得住细节",
+      "keywords": ["逆光", "轮廓光", "补光", "人像", "黄金时刻"],
+      "triggers": ["逆光拍人脸总是黑的", "想拍发丝发光的照片", "日落时怎么拍人像"],
+      "moves": [
+        {"t": "对脸点测光，曝光补偿 +0.7 到 +1.3EV", "why": "以脸为准，背景过曝一点可以接受"},
+        {"t": "让太阳在头顶偏后 30°，别直接进镜头", "why": "高一点才有发丝光，又不容易眩光"},
+        {"t": "用反光板在胸前 1 米补，银面朝下颌", "why": "距离越近补得越硬，1 米刚好"},
+        {"t": "收小一档光圈到 f/4，压住紫边和眩光", "why": "逆光全开容易肉，收一档更干净"}
+      ],
+      "prereq": ["n_winlight"],
+      "mastery": 41,
+      "usedCount": 2,
+      "lastUsed": "2026-11-12",
+      "sources": [
+        {"title": "逆光人像怎么拍？测光、补光、发丝光", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1Vr4y1z7Xc", "duration": 815, "ts": [{"t": 83, "label": "点测脸"}, {"t": 360, "label": "反光板距离"}]},
+        {"title": "日落逆光人像的 3 个技巧", "up": "小鹿Lawrence", "url": "https://www.bilibili.com/video/BV1gL411x7dF", "duration": 477, "ts": [{"t": 52, "label": "太阳角度"}, {"t": 231, "label": "收光圈"}]}
+      ]
+    },
+    {
+      "id": "n_skin_wb",
+      "branch": "b_portrait",
+      "title": "肤色还原的白平衡与反光",
+      "essence": "肤色不准多半不是滤镜问题，而是环境里有一块绿墙或黄灯在染色",
+      "keywords": ["肤色", "白平衡", "色温", "反光", "人像调色"],
+      "triggers": ["拍出来脸发黄发绿怎么办", "室内人像肤色很脏", "想让皮肤白里透红"],
+      "moves": [
+        {"t": "用灰卡或白纸自定义白平衡，别信自动", "why": "自动白平衡遇到混合光会来回跳"},
+        {"t": "日光下色温 5200–5600K，阴天加到 6000K", "why": "阴天蓝光多，不加会发青"},
+        {"t": "避开绿色墙面 1.5 米，或换到中性灰墙前", "why": "绿反光上脸，后期很难局部救"},
+        {"t": "人像模式里降橙饱和 10、提明度 8", "why": "只动橙色，皮肤透但口红不脏"}
+      ],
+      "prereq": ["n_winlight"],
+      "mastery": 72,
+      "usedCount": 5,
+      "lastUsed": "2026-11-24",
+      "sources": [
+        {"title": "人像肤色为什么发黄？白平衡与反光", "up": "Thomas看看世界", "url": "https://www.bilibili.com/video/BV1d3411k7tY", "duration": 655, "ts": [{"t": 100, "label": "灰卡自定义"}, {"t": 340, "label": "环境反光"}]},
+        {"title": "手机人像肤色调整，只动橙色", "up": "猫弟Azz", "url": "https://www.bilibili.com/video/BV1qM4y1A7rS", "duration": 402, "ts": [{"t": 47, "label": "色温"}, {"t": 211, "label": "橙色 HSL"}]}
+      ]
+    },
+    {
+      "id": "n_flash_soft",
+      "branch": "b_portrait",
+      "title": "机顶闪怎么打才不油",
+      "essence": "闪光难看不是闪光灯的问题，是光源太小、离脸太近、方向太正",
+      "keywords": ["闪光灯", "补光", "柔光", "夜景人像", "离机闪"],
+      "triggers": ["晚上拍人像怎么补光", "闪光灯拍出来很油", "室内太暗又不想提高 ISO"],
+      "moves": [
+        {"t": "闪光灯离机 1.5 米，加 60cm 柔光伞，45° 侧上方", "why": "面积越大越柔，角度决定阴影"},
+        {"t": "灯功率从 1/16 起，试拍后每次加 1/3 档", "why": "宁欠勿过，过曝的高光拉不回来"},
+        {"t": "快门 1/125s、ISO 400、光圈 f/2.8 起", "why": "先定环境曝光，再用灯补脸"},
+        {"t": "让模特离墙 1 米以上，影子才不会贴脸", "why": "离墙近会有硬黑影，显脏"}
+      ],
+      "prereq": ["n_backlight"],
+      "mastery": 25,
+      "usedCount": 0,
+      "lastUsed": null,
+      "sources": [
+        {"title": "机顶闪不油：离机闪 + 柔光伞入门", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1bY411j7mK", "duration": 726, "ts": [{"t": 78, "label": "灯位 45 度"}, {"t": 333, "label": "功率起手"}]},
+        {"title": "夜景人像补光，一盏小灯就够", "up": "极地手记", "url": "https://www.bilibili.com/video/BV1wP411k7zH", "duration": 514, "ts": [{"t": 61, "label": "离墙距离"}, {"t": 250, "label": "快门同步"}]}
+      ]
+    },
+    {
+      "id": "n_pose_slim",
+      "branch": "b_portrait",
+      "title": "显瘦显高的机位与姿态",
+      "essence": "显瘦靠角度不靠液化：让身体侧 45°、镜头略低，比例和轮廓同时改善",
+      "keywords": ["显瘦", "显高", "机位", "姿势", "人像角度"],
+      "triggers": ["怎么拍显瘦显高", "一拍照就显胖", "全身照怎么拍腿长"],
+      "moves": [
+        {"t": "镜头放在腰到胸之间，略仰 5–10°，别俯拍", "why": "俯拍压腿，仰一点拉长比例"},
+        {"t": "身体侧 45°、重心放后腿，前脚点地", "why": "侧身收腰，前后脚制造纵深"},
+        {"t": "下巴微收再往前送 1cm，别仰头", "why": "送下巴能拉出下颌线，还不双下巴"},
+        {"t": "用 35mm 拍全身，离人 2.5 米，别贴太近", "why": "太近会桶形畸变，头大腿短"}
+      ],
+      "prereq": ["n_winlight"],
+      "mastery": 54,
+      "usedCount": 4,
+      "lastUsed": "2026-11-19",
+      "sources": [
+        {"title": "显瘦显高怎么拍？机位和姿势全解析", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1aM4y1P7nL", "duration": 693, "ts": [{"t": 66, "label": "腰高机位"}, {"t": 310, "label": "侧身 45 度"}]},
+        {"title": "一拍照就胖十斤？这几个角度最坑", "up": "猫弟Azz", "url": "https://www.bilibili.com/video/BV1kG411x7vQ", "duration": 438, "ts": [{"t": 48, "label": "别俯拍"}, {"t": 202, "label": "送下巴"}]}
+      ]
+    },
+    {
+      "id": "n_rule_third",
+      "branch": "b_frame",
+      "title": "三分法到底该把什么放线上",
+      "essence": "三分法不是把主体放交点，而是把画面的空和实分成有张力的比例",
+      "keywords": ["三分法", "构图", "九宫格", "视觉重心", "留白"],
+      "triggers": ["构图总是不好看", "主体应该放画面哪里", "想学最基础的构图"],
+      "moves": [
+        {"t": "人像把眼睛放上三分之一线，头顶留 1/3 空", "why": "眼睛是视觉锚点，头顶太空会压"},
+        {"t": "地平线放上或下 1/3，别放正中间", "why": "居中会切画面，除非拍倒影"},
+        {"t": "主体朝哪边看，就在哪边多留 1.5 倍空间", "why": "视线前方要有去处，不然画面憋"},
+        {"t": "先开网格拍 20 张，再关网格凭感觉", "why": "规则练成直觉才有用"}
+      ],
+      "prereq": [],
+      "mastery": 82,
+      "usedCount": 6,
+      "lastUsed": "2026-11-27",
+      "sources": [
+        {"title": "构图第一课：三分法到底怎么用", "up": "Thomas看看世界", "url": "https://www.bilibili.com/video/BV1cP411k7aB", "duration": 608, "ts": [{"t": 55, "label": "眼睛放上线"}, {"t": 288, "label": "地平线位置"}]},
+        {"title": "为什么你的构图总是差一点", "up": "小鹿Lawrence", "url": "https://www.bilibili.com/video/BV1hT4y1P7yC", "duration": 492, "ts": [{"t": 72, "label": "留白方向"}, {"t": 233, "label": "网格练习"}]}
+      ]
+    },
+    {
+      "id": "n_leading_line",
+      "branch": "b_frame",
+      "title": "引导线把视线带进画面",
+      "essence": "观众的眼睛会沿着线走，线指向哪里，哪里就必须有东西接住",
+      "keywords": ["引导线", "构图", "纵深", "街拍", "透视"],
+      "triggers": ["拍街道怎么有纵深感", "画面很平没有层次", "怎么把视线引到人身上"],
+      "moves": [
+        {"t": "蹲到膝盖高度，让路面接缝从脚下汇向人", "why": "低机位让线更长，透视更猛"},
+        {"t": "用 24–28mm 广角，离线的起点 1 米内", "why": "广角近拍才有强烈汇聚"},
+        {"t": "线尽头放人，别放空，留 10% 呼吸位", "why": "线是路标，尽头没主体就白引"},
+        {"t": "让线从画面左下角进，别从正中间切", "why": "角入线更长，画面更稳"}
+      ],
+      "prereq": ["n_rule_third"],
+      "mastery": 58,
+      "usedCount": 2,
+      "lastUsed": "2026-11-14",
+      "sources": [
+        {"title": "引导线构图：让照片有纵深感", "up": "Thomas看看世界", "url": "https://www.bilibili.com/video/BV1fY411j7sD", "duration": 574, "ts": [{"t": 63, "label": "低机位"}, {"t": 265, "label": "广角汇聚"}]},
+        {"title": "街拍里的线条怎么用", "up": "Linksphotograph", "url": "https://www.bilibili.com/video/BV1xN411k7wE", "duration": 446, "ts": [{"t": 51, "label": "路面接缝"}, {"t": 198, "label": "线的尽头"}]}
+      ]
+    },
+    {
+      "id": "n_foreground_frame",
+      "branch": "b_frame",
+      "title": "前景框架与三层空间",
+      "essence": "加一层离镜头 30cm 的前景，比换镜头更快把二维照片变成立体",
+      "keywords": ["前景", "框架构图", "层次", "虚化", "空间感"],
+      "triggers": ["照片看起来很平", "怎么拍出前后层次", "想用树叶当前景"],
+      "moves": [
+        {"t": "找 30–50cm 的树叶或门框，让它占画面 1/4", "why": "太满挡主体，太少没存在感"},
+        {"t": "对主体对焦，光圈开到 f/2.8 让前景虚", "why": "前景虚化才有偷看的感觉"},
+        {"t": "前景颜色比背景深一档，别抢主体", "why": "暗前景退后，亮主体向前"},
+        {"t": "用 50mm 站在 1.5 米外，别用广角贴脸", "why": "广角前景变形大，容易脏画面"}
+      ],
+      "prereq": ["n_rule_third"],
+      "mastery": 48,
+      "usedCount": 3,
+      "lastUsed": "2026-11-20",
+      "sources": [
+        {"title": "前景构图：一张照片三层空间", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1jM4y1A7fG", "duration": 531, "ts": [{"t": 58, "label": "30cm 前景"}, {"t": 244, "label": "框架选择"}]},
+        {"title": "加个前景，照片立刻不平面", "up": "猫弟Azz", "url": "https://www.bilibili.com/video/BV1rD4y1t7pH", "duration": 389, "ts": [{"t": 44, "label": "树叶遮挡"}, {"t": 176, "label": "光圈设置"}]}
+      ]
+    },
+    {
+      "id": "n_tele_compress",
+      "branch": "b_frame",
+      "title": "长焦压缩与背景分离",
+      "essence": "长焦不是把远处拉近，而是把前后景压到同一个平面上，人才会从背景里浮出来",
+      "keywords": ["长焦", "压缩感", "背景虚化", "85mm", "人像镜头"],
+      "triggers": ["怎么拍出背景虚化", "人像用什么焦段", "想拍出电影感压缩感"],
+      "moves": [
+        {"t": "用 85mm 等效，离人 3–5 米，别在室内硬上", "why": "长焦要距离，室内只能拍半身"},
+        {"t": "光圈 f/2–f/2.8，背景离人至少 5 米", "why": "背景远才虚，贴墙全开也没用"},
+        {"t": "让背景有重复线条，压缩后会更整齐", "why": "长焦会把杂乱压成图案"},
+        {"t": "拍全身退到 8 米，用 135mm 压缩最明显", "why": "距离不够，长焦只能拍大头"}
+      ],
+      "prereq": ["n_rule_third"],
+      "mastery": 37,
+      "usedCount": 1,
+      "lastUsed": "2026-11-05",
+      "sources": [
+        {"title": "85mm 为什么是人像黄金焦段", "up": "摄影师顾俊", "url": "https://www.bilibili.com/video/BV1tP411k7jJ", "duration": 617, "ts": [{"t": 49, "label": "距离 3 米"}, {"t": 292, "label": "压缩感"}]},
+        {"title": "长焦压缩感怎么拍出来", "up": "Linksphotograph", "url": "https://www.bilibili.com/video/BV1vG411x7kL", "duration": 493, "ts": [{"t": 74, "label": "背景重复线条"}, {"t": 240, "label": "135mm 全身"}]}
+      ]
+    },
+    {
+      "id": "n_wide_low",
+      "branch": "b_frame",
+      "title": "广角低机位的街拍张力",
+      "essence": "广角低机位不是耍酷，是用透视把腿拉长、把街道拉开，代价是边缘会变形",
+      "keywords": ["广角", "低机位", "街拍", "透视", "24mm"],
+      "triggers": ["街拍怎么拍才有张力", "广角拍人变形怎么办", "想拍大长腿街拍"],
+      "moves": [
+        {"t": "用 24mm，机位放到膝盖高度，向上仰 10°", "why": "低角度拉腿，仰太多会拍鼻孔"},
+        {"t": "人放画面中间 1/3，别贴边，边缘会拉宽", "why": "广角边缘畸变最重，脸贴边会胖"},
+        {"t": "前景带一条斑马线或栏杆，强化透视", "why": "广角需要近景参照才显得广"},
+        {"t": "后期用镜头校正，畸变校正别超过 50", "why": "拉太直会裁掉脚，也会让人变矮"}
+      ],
+      "prereq": ["n_leading_line"],
+      "mastery": 30,
+      "usedCount": 0,
+      "lastUsed": null,
+      "sources": [
+        {"title": "24mm 低机位街拍，张力从哪来", "up": "Linksphotograph", "url": "https://www.bilibili.com/video/BV1mN411k7qR", "duration": 522, "ts": [{"t": 57, "label": "膝盖高度"}, {"t": 251, "label": "边缘畸变"}]},
+        {"title": "广角拍人像不畸形的方法", "up": "猫弟Azz", "url": "https://www.bilibili.com/video/BV1yT4y1P7wS", "duration": 406, "ts": [{"t": 43, "label": "人放中间"}, {"t": 199, "label": "镜头校正"}]}
+      ]
+    },
+    {
+      "id": "n_color_match",
+      "branch": "b_style",
+      "title": "同色系与对比色的安全配比",
+      "essence": "穿搭出片先看画面色块比例，60-30-10 比今年流行什么更决定成败",
+      "keywords": ["配色", "同色系", "对比色", "穿搭", "色块"],
+      "triggers": ["怎么穿颜色才高级", "全身颜色不能超过几种", "想穿亮色又怕土"],
+      "moves": [
+        {"t": "主色占 60%、辅色 30%、点缀 10%，别五五开", "why": "有主次才像搭配，不像拼色"},
+        {"t": "同色系用明度差 2 档，比如燕麦配焦糖", "why": "同色不同深浅，层次才出得来"},
+        {"t": "对比色只留一个小面积：包、袜子或口红", "why": "大面积撞色挑人，小面积最安全"},
+        {"t": "让肤色附近的颜色偏暖，别用荧光绿贴脸", "why": "贴脸颜色会反到皮肤上"}
+      ],
+      "prereq": [],
+      "mastery": 68,
+      "usedCount": 5,
+      "lastUsed": "2026-11-23",
+      "sources": [
+        {"title": "穿搭配色公式：60-30-10 法则", "up": "陈一丁Dingslook", "url": "https://www.bilibili.com/video/BV1sK411x7aT", "duration": 512, "ts": [{"t": 62, "label": "主辅点缀"}, {"t": 246, "label": "同色明度"}]},
+        {"title": "同色系怎么穿不无聊", "up": "Rita是瑞塔", "url": "https://www.bilibili.com/video/BV1hP411k7mU", "duration": 438, "ts": [{"t": 51, "label": "明度差"}, {"t": 205, "label": "材质对比"}]}
+      ]
+    },
+    {
+      "id": "n_outfit_scene",
+      "branch": "b_style",
+      "title": "探店穿搭和背景色呼应",
+      "essence": "出片穿搭不是穿最贵的，而是让衣服和墙面、桌椅形成一套配色",
+      "keywords": ["探店穿搭", "背景色", "呼应", "氛围感", "约会穿搭"],
+      "triggers": ["去咖啡店穿什么拍照好看", "衣服和背景撞色怎么办", "想拍出韩系探店感"],
+      "moves": [
+        {"t": "先看店的主色，穿相邻色或中性色，别同色糊住", "why": "同色会融进背景，人跳不出来"},
+        {"t": "背景花就穿纯色，背景素就加一件有纹理的", "why": "画面里只需要一个复杂元素"},
+        {"t": "避免细密条纹和小碎花，手机拍容易摩尔纹", "why": "高频纹理在屏幕上会闪"},
+        {"t": "带一件可脱的外套，10 分钟换一个色块", "why": "一套衣服拍出两组配色"}
+      ],
+      "prereq": ["n_color_match"],
+      "mastery": 52,
+      "usedCount": 3,
+      "lastUsed": "2026-11-16",
+      "sources": [
+        {"title": "探店穿什么？根据背景选衣服", "up": "陈一丁Dingslook", "url": "https://www.bilibili.com/video/BV1uM4y1A7vW", "duration": 479, "ts": [{"t": 48, "label": "先看主色"}, {"t": 222, "label": "避免碎花"}]},
+        {"title": "咖啡店拍照穿搭公式", "up": "Mia小兔", "url": "https://www.bilibili.com/video/BV1zG411x7nX", "duration": 365, "ts": [{"t": 39, "label": "中性色"}, {"t": 171, "label": "可脱外套"}]}
+      ]
+    },
+    {
+      "id": "n_prop_hands",
+      "branch": "b_style",
+      "title": "手不知道放哪就用道具",
+      "essence": "道具的第一作用不是好看，是给手一个自然的落点，让人从被拍变成在做事",
+      "keywords": ["道具", "手部姿势", "摆拍", "松弛感", "咖啡杯"],
+      "triggers": ["拍照手不知道放哪", "怎么拍出松弛感", "一摆拍就很僵硬"],
+      "moves": [
+        {"t": "拿一个真在用的东西：咖啡杯、书、相机，别拿假花", "why": "真动作才有真表情"},
+        {"t": "手肘离身体一拳，别夹紧，手腕放松下垂", "why": "夹肘显壮，垂腕显松弛"},
+        {"t": "让道具挡掉 1/3 身体，别挡脸和锁骨", "why": "挡一点显瘦，挡多了像躲镜头"},
+        {"t": "连拍 10 张，选动作中间那张，别选摆好那刻", "why": "动作过程比定格自然"}
+      ],
+      "prereq": ["n_outfit_scene"],
+      "mastery": 44,
+      "usedCount": 2,
+      "lastUsed": "2026-11-10",
+      "sources": [
+        {"title": "拍照手不知道放哪？10 个道具姿势", "up": "Mia小兔", "url": "https://www.bilibili.com/video/BV1kD4y1t7yY", "duration": 421, "ts": [{"t": 47, "label": "真在用的东西"}, {"t": 208, "label": "挡身体 1/3"}]},
+        {"title": "松弛感摆拍：从手开始", "up": "野生珍妮", "url": "https://www.bilibili.com/video/BV1qP411k7zA", "duration": 388, "ts": [{"t": 41, "label": "手肘一拳"}, {"t": 183, "label": "连拍选中间帧"}]}
+      ]
+    },
+    {
+      "id": "n_makeup_light",
+      "branch": "b_style",
+      "title": "妆造和光线的匹配",
+      "essence": "同一个妆在窗光、闪光灯和夜景里是三张脸，妆面质地要跟着光源走",
+      "keywords": ["妆容", "光线", "质地", "高光", "上镜"],
+      "triggers": ["拍照妆容怎么化才上镜", "闪光灯下脸很油", "夜景拍照妆总是脏"],
+      "moves": [
+        {"t": "窗光或阴天用微光泽底妆，保留皮肤质感", "why": "柔光吃质感，太哑会像面具"},
+        {"t": "闪光灯和夜景改哑光，T 区重点压油", "why": "直闪会把油光打成白斑"},
+        {"t": "高光只点颧骨最高点，别扫整片苹果肌", "why": "面积小才像皮肤自己透光"},
+        {"t": "口红比日常深半档，强光下颜色会被吃掉", "why": "镜头和强光都会让唇色变淡"}
+      ],
+      "prereq": ["n_color_match"],
+      "mastery": 31,
+      "usedCount": 0,
+      "lastUsed": null,
+      "sources": [
+        {"title": "上镜妆容和光线的关系", "up": "深夜徐老师", "url": "https://www.bilibili.com/video/BV1wM4y1A7bC", "duration": 556, "ts": [{"t": 55, "label": "窗光微光"}, {"t": 264, "label": "闪光哑光"}]},
+        {"title": "拍照妆怎么不显脏", "up": "Rita是瑞塔", "url": "https://www.bilibili.com/video/BV1eG411x7cD", "duration": 443, "ts": [{"t": 49, "label": "高光位置"}, {"t": 216, "label": "唇色深半档"}]}
+      ]
+    },
+    {
+      "id": "n_travel_wardrobe",
+      "branch": "b_style",
+      "title": "旅行穿搭的胶囊配色",
+      "essence": "旅行出片靠一套能互相组合的衣服，而不是每天一套互不相干的造型",
+      "keywords": ["旅行穿搭", "胶囊衣橱", "叠穿", "配色", "旅拍"],
+      "triggers": ["旅行带什么衣服拍照好看", "一周旅行怎么少带衣服", "想每天造型不重样"],
+      "moves": [
+        {"t": "定 2 个主色 + 1 个点缀色，所有单品互相能搭", "why": "8 件能搭出 12 套，行李箱减半"},
+        {"t": "带一件有结构的外套，风一吹就有形状", "why": "软塌衣服在户外拍不出轮廓"},
+        {"t": "至少一套浅色，盐湖、海边和绿植都压得住", "why": "浅色在自然背景里最跳"},
+        {"t": "鞋和包同色，画面里减少一个视觉噪音", "why": "配饰统一，视线才会回到人"}
+      ],
+      "prereq": ["n_outfit_scene"],
+      "mastery": 63,
+      "usedCount": 4,
+      "lastUsed": "2026-11-17",
+      "sources": [
+        {"title": "旅行胶囊衣橱：8 件搭 12 套", "up": "陈一丁Dingslook", "url": "https://www.bilibili.com/video/BV1aN411k7dE", "duration": 534, "ts": [{"t": 60, "label": "两主色一点缀"}, {"t": 250, "label": "结构外套"}]},
+        {"title": "旅拍穿什么颜色最出片", "up": "Mia小兔", "url": "https://www.bilibili.com/video/BV1jT4y1P7fF", "duration": 407, "ts": [{"t": 44, "label": "浅色压自然背景"}, {"t": 190, "label": "鞋包同色"}]}
+      ]
+    }
+  ],
+  "links": [
+    {"a": "n_winlight", "b": "n_cafe_scene", "w": 0.88, "why": "都靠窗户这一个光源组织画面，探店就是同一套逻辑"},
+    {"a": "n_backlight", "b": "n_travel_photo", "w": 0.78, "why": "旅行出片最值钱的光就是日落逆光，机位逻辑相通"},
+    {"a": "n_night_blue", "b": "n_wide_low", "w": 0.7, "why": "夜景街拍常用广角低机位，把灯和路面一起收进来"},
+    {"a": "n_nine_grid", "b": "n_rule_third", "w": 0.83, "why": "九宫格的第一张和构图锚点，都是在安排第一眼落点"},
+    {"a": "n_nine_grid", "b": "n_color_match", "w": 0.77, "why": "九宫格要颜色统一，和穿搭配色一样是在控制色块数量"},
+    {"a": "n_pose_slim", "b": "n_tele_compress", "w": 0.8, "why": "长焦压缩会让人更修长，显瘦显高不只靠摆姿势"},
+    {"a": "n_color_match", "b": "n_color_grade", "w": 0.85, "why": "穿搭配色和照片调色都在控制色相数量与面积"},
+    {"a": "n_outfit_scene", "b": "n_cafe_scene", "w": 0.82, "why": "衣服和店面是同一张画面的两块色，得一起选"},
+    {"a": "n_makeup_light", "b": "n_skin_wb", "w": 0.74, "why": "妆面质地和白平衡都会改变肤色，谁也离不开谁"},
+    {"a": "n_travel_wardrobe", "b": "n_travel_photo", "w": 0.77, "why": "旅行穿搭和旅拍路线都要提前按场景做减法"},
+    {"a": "n_prop_hands", "b": "n_winlight", "w": 0.63, "why": "窗光会把手和杯子的边缘勾出来，道具才不显假"},
+    {"a": "n_flash_soft", "b": "n_night_blue", "w": 0.71, "why": "夜景人像要么吃环境光，要么用闪光灯，两套曝光逻辑"},
+    {"a": "n_foreground_frame", "b": "n_outfit_scene", "w": 0.66, "why": "前景框架和穿搭呼应都是给画面加一层，但不抢主体"}
+  ]
+}

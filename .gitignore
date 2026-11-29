@@ -1,0 +1,32 @@
+# 运行数据（不入库）
+data/yishi.db
+data/yishi.db-journal
+data/resources/
+data/_probe/
+data/models/
+data/tmp/
+data/tmp_*
+data/state.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 日志
+debug.log
+*.log
+
+# 依赖清单（体积大，见 THIRD_PARTY.md）
+*.mp4
+*.wav
+*.onnx
+data/cache/
+data/*.tmp

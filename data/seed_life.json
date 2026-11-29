@@ -1,0 +1,480 @@
+{
+  "branches": [
+    {
+      "id": "b_grade",
+      "name": "后期与调色",
+      "icon": "◐",
+      "color": "#B69CFF",
+      "desc": "把灰片、色偏和镜头跳色，收成一套可复用的调色判断。"
+    },
+    {
+      "id": "b_edit",
+      "name": "视频剪辑",
+      "icon": "▶",
+      "color": "#FFD36E",
+      "desc": "从粗剪、卡点到字幕封面导出，把素材变成能看完的片子。"
+    },
+    {
+      "id": "b_work",
+      "name": "效率与工具",
+      "icon": "⌘",
+      "color": "#7FD1FF",
+      "desc": "用笔记、大纲、素材库和 AI，把重复劳动压成固定流程。"
+    },
+    {
+      "id": "b_body",
+      "name": "身体与状态",
+      "icon": "△",
+      "color": "#9FE870",
+      "desc": "让腰、睡眠和精力撑住长期创作，而不是靠硬扛。"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n_grade_scopes",
+      "branch": "b_grade",
+      "title": "调色先看示波器，别信显示器",
+      "essence": "同一段素材在不同屏幕上亮暗不同，示波器才是绝对标尺",
+      "keywords": ["示波器", "波形图", "矢量图", "曝光", "调色"],
+      "triggers": ["调完在手机上看特别暗", "怎么判断画面有没有过曝", "调色到底要看哪些波形"],
+      "moves": [
+        {"t": "Premiere 打开「窗口 > Lumetri 范围 > 波形图」，先看 YC 波形", "why": "别用肉眼在未校色屏幕上判断曝光"},
+        {"t": "黑位贴 0 但不裁切，高光峰值压到 90 IRE 以下"},
+        {"t": "肤色看矢量图 11 点方向的肤色线，偏离就是偏色"},
+        {"t": "关掉房间顶灯再调暗部，环境光会让暗部判断失准"}
+      ],
+      "prereq": [],
+      "mastery": 55,
+      "usedCount": 5,
+      "lastUsed": "2026-11-20",
+      "sources": [
+        {"title": "示波器到底怎么看：波形图与矢量图", "up": "大峰影视课堂", "url": "https://www.bilibili.com/video/BV1Yt411p7Jd", "duration": 846, "ts": [{"t": 95, "label": "波形图"}, {"t": 402, "label": "矢量图肤色线"}]}
+      ]
+    },
+    {
+      "id": "n_grade_lut",
+      "branch": "b_grade",
+      "title": "套 LUT 前先把曝光对齐",
+      "essence": "LUT 是固定映射，喂进去的曝光不对，出来必然脏",
+      "keywords": ["LUT", "调色", "曝光", "灰片", "Lumetri"],
+      "triggers": ["套了 LUT 之后颜色很脏", "log 素材怎么调色", "LUT 一导入画面就发灰"],
+      "moves": [
+        {"t": "先在「基本校正」把白平衡和曝光调正，再挂 Creative 的 LUT", "why": "LUT 不负责修曝光，只负责风格"},
+        {"t": "LUT 强度从 100 降到 60–70，再按镜头微调"},
+        {"t": "同一场景先调一个镜头，再复制属性逐个改曝光"},
+        {"t": "套完回波形图检查黑位，压死就降对比或提阴影"}
+      ],
+      "prereq": ["n_grade_scopes"],
+      "mastery": 45,
+      "usedCount": 2,
+      "lastUsed": "2026-11-12",
+      "sources": [
+        {"title": "达芬奇调色入门：从灰片到成片", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1Ks411J7bA", "duration": 1105, "ts": [{"t": 212, "label": "曝光对齐"}, {"t": 538, "label": "套 LUT"}]}
+      ]
+    },
+    {
+      "id": "n_grade_log",
+      "branch": "b_grade",
+      "title": "Log 素材要先还原，再谈风格",
+      "essence": "Log 把动态范围压平，直接加对比会先把暗部压死",
+      "keywords": ["Log", "灰片", "CST", "色彩空间", "达芬奇"],
+      "triggers": ["拍的 log 灰蒙蒙的", "达芬奇怎么还原 slog", "灰片调色从哪一步开始"],
+      "moves": [
+        {"t": "达芬奇节点 1 挂 CST：S-Log3/S-Gamut3 转 Rec.709", "why": "先把素材送回正确色彩空间再调"},
+        {"t": "没有 CST 就套官方还原 LUT，套完再看波形图黑位"},
+        {"t": "还原后先调对比和饱和，别在灰片上直接加风格 LUT"},
+        {"t": "同一机位用同一套还原，别一个镜头一个 LUT"}
+      ],
+      "prereq": ["n_grade_scopes"],
+      "mastery": 60,
+      "usedCount": 4,
+      "lastUsed": "2026-11-24",
+      "sources": [
+        {"title": "Log 与 HLG 的区别，一次讲清", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1ZJ411q7fT", "duration": 932, "ts": [{"t": 118, "label": "色彩空间"}, {"t": 355, "label": "CST 还原"}]},
+        {"title": "达芬奇调色入门：从灰片到成片", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1Ks411J7bA", "duration": 1105, "ts": [{"t": 212, "label": "曝光对齐"}]}
+      ]
+    },
+    {
+      "id": "n_grade_skin",
+      "branch": "b_grade",
+      "title": "肤色是调色的锚点",
+      "essence": "观众说不清色偏，但一眼能看出人脸不对",
+      "keywords": ["肤色", "矢量图", "色相", "限定器", "人像"],
+      "triggers": ["人脸调完发绿", "肤色怎么调都不自然", "口播视频脸色很脏"],
+      "moves": [
+        {"t": "矢量图里让肤色落在 11 点肤色线上，偏绿偏红都一眼可见"},
+        {"t": "用「色相 vs 饱和度」只降橙色饱和，别整帧降饱和"},
+        {"t": "先校正白平衡，再用限定器单独选肤色，防止背景一起变"},
+        {"t": "调完切到手机小屏看一眼，小屏更容易暴露肤色问题"}
+      ],
+      "prereq": ["n_grade_log", "n_grade_scopes"],
+      "mastery": 70,
+      "usedCount": 3,
+      "lastUsed": "2026-11-18",
+      "sources": [
+        {"title": "人像肤色校正：矢量图与限定器", "up": "调色师张来", "url": "https://www.bilibili.com/video/BV1bV411k7gW", "duration": 764, "ts": [{"t": 143, "label": "肤色线"}, {"t": 460, "label": "限定器"}]}
+      ]
+    },
+    {
+      "id": "n_grade_match",
+      "branch": "b_grade",
+      "title": "多机位先做镜头匹配，再谈风格",
+      "essence": "切镜头时画面一跳，是镜头之间没做相对匹配",
+      "keywords": ["镜头匹配", "多机位", "色彩一致", "分屏", "调色"],
+      "triggers": ["两个机位颜色不一样", "切镜头的时候画面跳一下", "同一场景颜色对不上"],
+      "moves": [
+        {"t": "达芬奇 Color 页打开「镜头匹配」，用同一帧做参考先对齐曝光"},
+        {"t": "第一个镜头调好后复制 grade，再逐个只改曝光和色温"},
+        {"t": "用分屏同时看 2–3 个镜头，别单镜头调完就导出"},
+        {"t": "先匹配再风格化：所有镜头回到同一基线后才套 LUT"}
+      ],
+      "prereq": ["n_grade_scopes", "n_grade_skin"],
+      "mastery": 66,
+      "usedCount": 1,
+      "lastUsed": "2026-10-28",
+      "sources": [
+        {"title": "多机位调色怎么统一", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1eE411w7pQ", "duration": 688, "ts": [{"t": 130, "label": "镜头匹配"}]},
+        {"title": "达芬奇调色：镜头匹配实操", "up": "大峰影视课堂", "url": "https://www.bilibili.com/video/BV1gJ411c7uX", "duration": 750, "ts": [{"t": 96, "label": "分屏"}]}
+      ]
+    },
+    {
+      "id": "n_edit_rough",
+      "branch": "b_edit",
+      "title": "先搭结构，再抠细节",
+      "essence": "粗剪只解决「讲什么」，精细度留到结构锁定之后",
+      "keywords": ["粗剪", "结构", "三幕", "JKL", "剪辑流程"],
+      "triggers": ["素材太多不知道从哪剪", "剪了一半发现结构不对", "vlog 怎么剪才有节奏"],
+      "moves": [
+        {"t": "先用一张纸写三幕：15 秒钩子、3 个主体段落、1 个结尾"},
+        {"t": "Premiere 里用 J/K/L 预览，J 倒放、K 停、L 快进，找点比拖时间线快"},
+        {"t": "只留能推进叙事的镜头，废镜头移到 V2 上方隐藏而不是删"},
+        {"t": "粗剪完先给一个人看，能复述你的主线再进精剪", "why": "讲不清主线就是结构没立住"}
+      ],
+      "prereq": [],
+      "mastery": 55,
+      "usedCount": 4,
+      "lastUsed": "2026-11-23",
+      "sources": [
+        {"title": "剪辑节奏：为什么你的视频像流水账", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1A4411L7mM", "duration": 1024, "ts": [{"t": 86, "label": "三幕结构"}]},
+        {"title": "剪辑工作流：从素材到成片", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1hK411d7vY", "duration": 1302, "ts": [{"t": 210, "label": "粗剪"}, {"t": 820, "label": "锁定结构"}]}
+      ]
+    },
+    {
+      "id": "n_edit_beat",
+      "branch": "b_edit",
+      "title": "先铺音乐，再让画面卡在重拍上",
+      "essence": "卡点不是每拍都切，而是让关键动作落在重拍上",
+      "keywords": ["卡点", "配乐", "重拍", "BGM", "自动踩点"],
+      "triggers": ["剪一个旅行 vlog 但是不会配乐", "卡点视频怎么剪", "音乐和画面对不上"],
+      "moves": [
+        {"t": "剪映导入音乐后右键「自动踩点」，生成黄点再删掉一半", "why": "点太密会变成机械闪烁"},
+        {"t": "只在每 4 或 8 拍换镜头，轻拍留给画面内动作"},
+        {"t": "人声段落把 BGM 压到 -18 dB，用关键帧做淡入淡出"},
+        {"t": "先拿 30 秒高潮段试卡点，成立再铺全片"}
+      ],
+      "prereq": ["n_edit_rough"],
+      "mastery": 50,
+      "usedCount": 3,
+      "lastUsed": "2026-11-14",
+      "sources": [
+        {"title": "剪映自动踩点完整教程", "up": "剪映官方", "url": "https://www.bilibili.com/video/BV1cJ411x7yR", "duration": 542, "ts": [{"t": 62, "label": "自动踩点"}]},
+        {"title": "BGM 怎么不盖住人声", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1hK4y1C7nE", "duration": 611, "ts": [{"t": 173, "label": "人声 ducking"}]}
+      ]
+    },
+    {
+      "id": "n_edit_subtitle",
+      "branch": "b_edit",
+      "title": "自动字幕必须逐句改，不能直接导出",
+      "essence": "识别错字和断句，比没有字幕更伤观看体验",
+      "keywords": ["字幕", "智能字幕", "断句", "剪映", "SRT"],
+      "triggers": ["剪映识别字幕错别字太多", "字幕太长挡住画面", "怎么给视频加字幕"],
+      "moves": [
+        {"t": "剪映「文本 > 智能字幕 > 识别字幕」，先整体替换专有名词"},
+        {"t": "单行不超过 15 字，长句按语义手动断行，别让标点跳行首"},
+        {"t": "字号设为画面高度的 4–5%，底部留 10% 安全区"},
+        {"t": "导出前 1.5 倍速通看一遍，错字在高速下最明显"}
+      ],
+      "prereq": ["n_edit_rough"],
+      "mastery": 65,
+      "usedCount": 6,
+      "lastUsed": "2026-11-26",
+      "sources": [
+        {"title": "剪映智能字幕：识别到成片", "up": "剪映官方", "url": "https://www.bilibili.com/video/BV1iE411s7vT", "duration": 498, "ts": [{"t": 74, "label": "识别字幕"}]},
+        {"title": "字幕排版：手机上也清楚", "up": "视频大拍档", "url": "https://www.bilibili.com/video/BV1p5411Y7fH", "duration": 377, "ts": [{"t": 41, "label": "字号"}]}
+      ]
+    },
+    {
+      "id": "n_edit_cover",
+      "branch": "b_edit",
+      "title": "封面要在 3 秒内被看懂",
+      "essence": "信息流里封面只有缩略图大小，字多等于没字",
+      "keywords": ["封面", "标题", "点击率", "排版", "对比"],
+      "triggers": ["视频封面怎么做才有人点", "封面字太小", "封面看起来好乱"],
+      "moves": [
+        {"t": "画布 1280×720，主体占画面 1/3，标题只留 6–9 个字"},
+        {"t": "用「主体 + 单色块 + 一行大字」三层结构，字体不超过 3 种"},
+        {"t": "导出前缩到 20% 看一次，认不出标题就重做", "why": "模拟信息流缩略图"},
+        {"t": "B 站封面控制在 2MB 内，JPG 质量 85 足够"}
+      ],
+      "prereq": [],
+      "mastery": 40,
+      "usedCount": 0,
+      "lastUsed": null,
+      "sources": [
+        {"title": "封面点击率翻倍的 3 个套路", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1qK4y1Z7aB", "duration": 589, "ts": [{"t": 55, "label": "3 秒看懂"}]}
+      ]
+    },
+    {
+      "id": "n_edit_export",
+      "branch": "b_edit",
+      "title": "导出糊，多半是码率和分辨率没配对",
+      "essence": "平台会二次压缩，源文件码率越低，压完越糊",
+      "keywords": ["导出", "码率", "分辨率", "H.264", "压缩"],
+      "triggers": ["导出视频总是很糊", "上传 B 站后画质变差", "导出参数怎么设置"],
+      "moves": [
+        {"t": "时间线分辨率跟素材一致，别把 1080p 放大到 4K 再导出"},
+        {"t": "H.264 选 1080p30、目标码率 16–20 Mbps，传 B 站足够", "why": "平台按上传档位二次转码，码率要给余量"},
+        {"t": "导出后用 MediaInfo 看码率，低于 8 Mbps 就重导"},
+        {"t": "高动态画面把关键帧间隔设为 2 秒，减少快速运动糊块"}
+      ],
+      "prereq": ["n_edit_rough"],
+      "mastery": 75,
+      "usedCount": 6,
+      "lastUsed": "2026-11-27",
+      "sources": [
+        {"title": "B 站投稿画质为什么变糊", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1rV411y7wC", "duration": 721, "ts": [{"t": 97, "label": "二次压缩"}, {"t": 334, "label": "码率"}]},
+        {"title": "Premiere 导出参数一次讲清", "up": "影视飓风", "url": "https://www.bilibili.com/video/BV1sT4y1P7dF", "duration": 655, "ts": [{"t": 210, "label": "H.264"}]}
+      ]
+    },
+    {
+      "id": "n_work_notes",
+      "branch": "b_work",
+      "title": "笔记的最小单位是一个观点",
+      "essence": "按视频建笔记，等于把知识锁在时间里，永远检索不到",
+      "keywords": ["笔记", "Obsidian", "双链", "原子笔记", "知识管理"],
+      "triggers": ["收藏了很多视频但记不住", "笔记记完从来不看", "怎么搭建自己的知识库"],
+      "moves": [
+        {"t": "一条笔记只写一个观点，标题写成完整陈述句"},
+        {"t": "在 Obsidian 用 [[ ]] 链到相关概念，每篇至少留 2 条出链"},
+        {"t": "看完视频只写 3 行：结论、适用场景、反例", "why": "逼自己先提炼再收藏"},
+        {"t": "每周日花 20 分钟，把本周笔记合并进主题索引"}
+      ],
+      "prereq": [],
+      "mastery": 62,
+      "usedCount": 5,
+      "lastUsed": "2026-11-25",
+      "sources": [
+        {"title": "Obsidian 从零搭建知识库", "up": "少数派", "url": "https://www.bilibili.com/video/BV1tU4y1j7gK", "duration": 1180, "ts": [{"t": 160, "label": "双链"}, {"t": 730, "label": "原子笔记"}]},
+        {"title": "笔记为什么记了不用", "up": "得到", "url": "https://www.bilibili.com/video/BV1uW411q7hL", "duration": 823, "ts": [{"t": 248, "label": "检索"}]}
+      ]
+    },
+    {
+      "id": "n_work_outline",
+      "branch": "b_work",
+      "title": "大纲先写结论，再写支撑",
+      "essence": "观众只记得住一个主张，大纲的任务是逼你选一个",
+      "keywords": ["大纲", "写作", "结构", "结论先行", "脚本"],
+      "triggers": ["写脚本总是越写越散", "视频大纲怎么列", "文章开头不知道写什么"],
+      "moves": [
+        {"t": "第一行写一句可被反驳的主张，不要写「今天聊聊」"},
+        {"t": "下面只放 3 个支撑点，每个支撑点配 1 个例子或数据"},
+        {"t": "用「结论—为什么—怎么做—反例」四段检查，缺一段就补"},
+        {"t": "把每行大纲读成 15 秒口播，超过 4 行就拆成两期"}
+      ],
+      "prereq": ["n_work_notes"],
+      "mastery": 58,
+      "usedCount": 3,
+      "lastUsed": "2026-11-21",
+      "sources": [
+        {"title": "金字塔原理：结论先行怎么写", "up": "写作教练", "url": "https://www.bilibili.com/video/BV1vX4y1r7jM", "duration": 912, "ts": [{"t": 85, "label": "结论先行"}, {"t": 401, "label": "三个支撑"}]}
+      ]
+    },
+    {
+      "id": "n_work_assets",
+      "branch": "b_work",
+      "title": "素材从入库那天就要能找回",
+      "essence": "剪辑卡住的时间，一半花在找文件而不是剪",
+      "keywords": ["素材管理", "命名", "归档", "代理", "Premiere"],
+      "triggers": ["剪辑项目素材找不到", "硬盘里全是未命名文件", "换电脑项目就离线"],
+      "moves": [
+        {"t": "命名统一「日期_项目_机位_版本」，如 20261112_婚礼_A7M4_v03"},
+        {"t": "项目只分 01_素材 / 02_工程 / 03_导出 / 04_音乐 四层"},
+        {"t": "Premiere 用「项目 > 项目管理 > 整合并转码」打包，换机不丢链接"},
+        {"t": "4K 素材先建代理，剪辑流畅度翻倍", "why": "代理只影响预览，不影响导出"}
+      ],
+      "prereq": [],
+      "mastery": 55,
+      "usedCount": 4,
+      "lastUsed": "2026-11-16",
+      "sources": [
+        {"title": "剪辑素材管理：项目不再丢文件", "up": "视频大拍档", "url": "https://www.bilibili.com/video/BV1wY411s7kS", "duration": 604, "ts": [{"t": 70, "label": "命名"}, {"t": 288, "label": "代理"}]},
+        {"title": "Premiere 项目管理与打包", "up": "Adobe 官方", "url": "https://www.bilibili.com/video/BV1xZ4y1t7lN", "duration": 446, "ts": [{"t": 115, "label": "项目管理"}]}
+      ]
+    },
+    {
+      "id": "n_work_prompt",
+      "branch": "b_work",
+      "title": "三明治提问法：背景、任务、格式",
+      "essence": "AI 答得空，通常不是模型笨，是你没给判断标准",
+      "keywords": ["AI", "提问", "提示词", "三明治提问法", "效率"],
+      "triggers": ["AI 写的东西很空", "怎么问 AI 才能给出能用的答案", "提示词怎么写"],
+      "moves": [
+        {"t": "上层给背景：我是谁、给谁看、已有什么素材，3 句以内"},
+        {"t": "中层给任务和约束：要做什么、不要做什么、字数与禁区"},
+        {"t": "下层给输出格式：表格/分镜/大纲，再附一个合格样例"},
+        {"t": "追问时只改一个变量，别整段重写，才知哪句起作用"}
+      ],
+      "prereq": [],
+      "mastery": 50,
+      "usedCount": 6,
+      "lastUsed": "2026-11-28",
+      "sources": [
+        {"title": "三明治提问法：让 AI 一次给对", "up": "AI 进化论", "url": "https://www.bilibili.com/video/BV1yA411u7mP", "duration": 537, "ts": [{"t": 67, "label": "背景"}, {"t": 246, "label": "输出格式"}]},
+        {"title": "提示词不是咒语，是任务说明书", "up": "机器之心", "url": "https://www.bilibili.com/video/BV1zB4y1v7nQ", "duration": 689, "ts": [{"t": 190, "label": "约束"}]}
+      ]
+    },
+    {
+      "id": "n_work_focus",
+      "branch": "b_work",
+      "title": "番茄钟别用 25 分钟",
+      "essence": "25 分钟刚进入状态就被打断，深度工作至少需要 45 分钟",
+      "keywords": ["番茄钟", "专注", "深度工作", "时间管理", "效率"],
+      "triggers": ["总是进入不了状态", "25 分钟太短", "一坐下来就想刷手机"],
+      "moves": [
+        {"t": "把番茄钟改成 50 分钟专注 + 10 分钟离开屏幕"},
+        {"t": "写稿/剪辑用 90 分钟一轮，中间只允许站起来喝水"},
+        {"t": "开始前写一句「这轮只完成什么」，模糊任务先拆小"},
+        {"t": "每完成 3 轮再查消息，回复集中到固定两个时段"}
+      ],
+      "prereq": [],
+      "mastery": 68,
+      "usedCount": 2,
+      "lastUsed": "2026-11-08",
+      "sources": [
+        {"title": "番茄钟为什么对我没用", "up": "少数派", "url": "https://www.bilibili.com/video/BV1aC411w7oR", "duration": 576, "ts": [{"t": 93, "label": "50 分钟"}, {"t": 301, "label": "深度工作"}]}
+      ]
+    },
+    {
+      "id": "n_body_back",
+      "branch": "b_body",
+      "title": "久坐腰疼，先改椅子再拉伸",
+      "essence": "腰疼常是髋屈肌缩短加椅子太高，光揉腰没用",
+      "keywords": ["久坐", "腰疼", "椅子", "髋屈肌", "拉伸"],
+      "triggers": ["坐久了腰酸", "腰疼怎么缓解", "办公椅怎么调"],
+      "moves": [
+        {"t": "调椅子：脚掌踩实，膝盖略低于髋，腰靠顶在腰带位置", "why": "骨盆后倾会让腰椎代偿"},
+        {"t": "每 45 分钟起身 2 分钟，做 10 次臀桥"},
+        {"t": "每侧 30 秒髋屈肌拉伸，弓步沉髋，别塌腰"},
+        {"t": "练死虫式 3 组×8 次，先稳住核心再加重量"}
+      ],
+      "prereq": [],
+      "mastery": 60,
+      "usedCount": 5,
+      "lastUsed": "2026-11-22",
+      "sources": [
+        {"title": "久坐腰疼：椅子与髋屈肌", "up": "康复师小王", "url": "https://www.bilibili.com/video/BV1bD4y1x7pS", "duration": 702, "ts": [{"t": 108, "label": "椅子高度"}, {"t": 380, "label": "髋屈肌"}]}
+      ]
+    },
+    {
+      "id": "n_body_sleep",
+      "branch": "b_body",
+      "title": "睡眠先固定起床时间",
+      "essence": "入睡时间不可控，起床时间可控，生物钟靠早晨的光校准",
+      "keywords": ["睡眠", "失眠", "作息", "咖啡因", "光照"],
+      "triggers": ["晚上睡不着早上起不来", "怎么调整作息", "睡够 8 小时还是困"],
+      "moves": [
+        {"t": "固定起床时间，误差不超过 30 分钟，周末也一样"},
+        {"t": "起床后 1 小时内到户外晒 10 分钟，阴天也有效", "why": "光照是校准生物钟最强信号"},
+        {"t": "咖啡因截止 14:00，半衰期约 5 小时，下午一杯拖到深夜"},
+        {"t": "睡前 1 小时用 2700K 以下暖光，卧室保持 18–20°C"}
+      ],
+      "prereq": [],
+      "mastery": 72,
+      "usedCount": 4,
+      "lastUsed": "2026-11-19",
+      "sources": [
+        {"title": "睡眠调整：固定起床时间", "up": "睡眠研究", "url": "https://www.bilibili.com/video/BV1cE411y7qT", "duration": 845, "ts": [{"t": 122, "label": "固定起床"}, {"t": 410, "label": "咖啡因"}]}
+      ]
+    },
+    {
+      "id": "n_body_run",
+      "branch": "b_body",
+      "title": "跑步入门用走跑交替，不要硬撑",
+      "essence": "新手受伤多半是跑太快太多，能说完整句子的强度才燃脂",
+      "keywords": ["跑步", "走跑", "心率", "配速", "新手"],
+      "triggers": ["想开始跑步但跑不动", "跑步膝盖疼", "新手怎么跑 5 公里"],
+      "moves": [
+        {"t": "第一周跑 1 分钟走 2 分钟，循环 8 次，每周 3 次"},
+        {"t": "强度控制在能说完整句子，心率约 180 减年龄"},
+        {"t": "每周总跑量增加不超过 10%，疼超过 2 天就停跑"},
+        {"t": "跑前动态热身 5 分钟：高抬腿、弓步走、踝绕环"}
+      ],
+      "prereq": [],
+      "mastery": 42,
+      "usedCount": 1,
+      "lastUsed": "2026-10-15",
+      "sources": [
+        {"title": "新手跑步：走跑交替 8 周", "up": "跑步指南", "url": "https://www.bilibili.com/video/BV1dF4y1z7rU", "duration": 933, "ts": [{"t": 76, "label": "走跑比"}, {"t": 355, "label": "心率"}]}
+      ]
+    },
+    {
+      "id": "n_body_eyes",
+      "branch": "b_body",
+      "title": "屏幕眼疲劳，靠距离和眨眼",
+      "essence": "盯屏幕时眨眼频率会掉一半，泪膜先破，眼药水救不了",
+      "keywords": ["护眼", "眼疲劳", "20-20-20", "干眼", "屏幕"],
+      "triggers": ["眼睛干涩酸胀", "看屏幕久了模糊", "护眼模式有用吗"],
+      "moves": [
+        {"t": "每 20 分钟看 6 米外 20 秒，手机设 20 分钟提醒"},
+        {"t": "屏幕距离保持 60–70 cm，上沿略低于眼平"},
+        {"t": "有意识完整眨眼 10 次，比随手滴人工泪液更直接"},
+        {"t": "屏幕亮度跟环境光接近，别在全黑房间看亮屏"}
+      ],
+      "prereq": [],
+      "mastery": 38,
+      "usedCount": 2,
+      "lastUsed": "2026-11-05",
+      "sources": [
+        {"title": "20-20-20 护眼法真的有用吗", "up": "眼健康科普", "url": "https://www.bilibili.com/video/BV1eG411a7sV", "duration": 498, "ts": [{"t": 58, "label": "20-20-20"}]},
+        {"title": "眼疲劳与屏幕距离", "up": "眼科医生", "url": "https://www.bilibili.com/video/BV1jM411f7x1", "duration": 388, "ts": [{"t": 64, "label": "60cm"}]}
+      ]
+    },
+    {
+      "id": "n_body_energy",
+      "branch": "b_body",
+      "title": "下午崩溃，先查午餐和午睡",
+      "essence": "午后困不是意志力差，是血糖过山车和咖啡因叠加",
+      "keywords": ["精力", "下午犯困", "咖啡", "午睡", "血糖"],
+      "triggers": ["一到下午就困", "下午没精神怎么调整", "咖啡越喝越困"],
+      "moves": [
+        {"t": "午餐先吃 30g 蛋白质和蔬菜，主食减到一拳头", "why": "压低餐后血糖峰值"},
+        {"t": "午睡 10–20 分钟，14:00 前结束，超过 30 分钟更昏"},
+        {"t": "下午困时快走 10 分钟或做 20 个深蹲，比第二杯咖啡稳"},
+        {"t": "每天靠 3 杯以上咖啡才撑住，先查睡眠时长而不是加量"}
+      ],
+      "prereq": ["n_body_sleep"],
+      "mastery": 52,
+      "usedCount": 3,
+      "lastUsed": "2026-11-13",
+      "sources": [
+        {"title": "下午三点为什么这么困", "up": "营养师", "url": "https://www.bilibili.com/video/BV1fH4y1b7tW", "duration": 611, "ts": [{"t": 87, "label": "午餐"}, {"t": 290, "label": "午睡"}]}
+      ]
+    }
+  ],
+  "links": [
+    {"a": "n_grade_lut", "b": "n_edit_export", "w": 0.6, "why": "调色和导出都受色彩管理影响"},
+    {"a": "n_grade_scopes", "b": "n_edit_export", "w": 0.55, "why": "导出前用示波器确认高光没被裁"},
+    {"a": "n_grade_skin", "b": "n_edit_cover", "w": 0.35, "why": "人脸和封面主体都靠对比抓注意力"},
+    {"a": "n_grade_log", "b": "n_edit_rough", "w": 0.45, "why": "Log 还原放在结构锁定后统一做"},
+    {"a": "n_edit_rough", "b": "n_work_outline", "w": 0.8, "why": "都是先定结论和结构，再填细节"},
+    {"a": "n_edit_subtitle", "b": "n_work_notes", "w": 0.55, "why": "字幕和笔记都要压成一句可读的话"},
+    {"a": "n_edit_cover", "b": "n_work_outline", "w": 0.65, "why": "封面标题就是整期视频的一句话主张"},
+    {"a": "n_edit_export", "b": "n_work_assets", "w": 0.6, "why": "导出文件和素材归档共用一套命名逻辑"},
+    {"a": "n_edit_beat", "b": "n_work_focus", "w": 0.45, "why": "卡点和专注都靠节奏，先定重拍再填充"},
+    {"a": "n_work_notes", "b": "n_body_sleep", "w": 0.35, "why": "笔记周回顾和睡眠都靠固定节律"},
+    {"a": "n_work_focus", "b": "n_body_sleep", "w": 0.6, "why": "专注和睡眠都被光照与咖啡因牵动"},
+    {"a": "n_work_focus", "b": "n_body_energy", "w": 0.7, "why": "下午精力决定深度工作能不能排进去"},
+    {"a": "n_body_back", "b": "n_edit_rough", "w": 0.55, "why": "久坐剪片和腰疼是同一个工位问题"},
+    {"a": "n_body_run", "b": "n_work_focus", "w": 0.3, "why": "跑步和专注都用低强度长时段，不靠爆发"}
+  ]
+}
