@@ -1,4 +1,4 @@
-"""SQLite 持久化：资源 / 章节 / 知识 / 关系 / 证据 / 事件。
+﻿"""SQLite 持久化：资源 / 章节 / 知识 / 关系 / 证据 / 事件。
 
 树的状态仍沿用 engine 的 state 结构，存在 kv 表里，避免两套真相。
 """
@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS resources (
   status TEXT DEFAULT 'queued', stage TEXT DEFAULT '', progress INTEGER DEFAULT 0,
   error TEXT, transcript_source TEXT, has_video INTEGER DEFAULT 0,
   chapters INTEGER DEFAULT 0, knowledge INTEGER DEFAULT 0,
+  analyzer TEXT DEFAULT 'rules', overview TEXT, tags TEXT,
   created_at TEXT, updated_at TEXT, meta TEXT
 );
 
@@ -69,6 +70,13 @@ def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    for col, ddl in (("analyzer", "ALTER TABLE resources ADD COLUMN analyzer TEXT DEFAULT 'rules'"),
+                     ("overview", "ALTER TABLE resources ADD COLUMN overview TEXT"),
+                     ("tags", "ALTER TABLE resources ADD COLUMN tags TEXT")):
+        try:
+            conn.execute(ddl)
+        except sqlite3.OperationalError:
+            pass
     return conn
 
 

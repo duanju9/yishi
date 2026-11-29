@@ -12,10 +12,28 @@ import json
 import os
 import traceback
 
-from . import asr, bili, chapters as chap, extract, media
+from . import asr, bili, chapters as chap, extract, llm, media
 import store
 
 ROOT = store.ROOT
+
+
+def _locate(chapter: dict, statement: str) -> float:
+    """把一句知识放回它最可能被说出来的那条字幕上，拿到真实秒数。"""
+    def grams(s):
+        t = "".join(c for c in s if c.isalnum())
+        return {t[i:i + 2] for i in range(len(t) - 1)}
+    target = grams(statement)
+    best, best_t = None, chapter.get("start", 0.0)
+    score = 0.0
+    for cue in chapter.get("cues") or []:
+        g = grams(cue.get("text", ""))
+        if not g:
+            continue
+        s = len(g & target) / len(target or {1})
+        if s > score:
+            best, score, best_t = cue, s, cue.get("start", best_t)
+    return round(best_t, 2)
 
 
 def _dir(rid: str) -> str:
@@ -78,6 +96,12 @@ def _run(rid: str, max_seconds: float) -> None:
     dur = min(probe["duration"] or max_seconds, max_seconds)
     store.update_resource(rid, has_video=1, duration=int(dur))
 
+    # 充电/付费视频的公开流常常只有一段试看，如实标出来，不假装读完整片
+    reported = float(meta.get("part_duration") or meta.get("duration") or 0)
+    if reported and dur < reported * 0.75 and abs(dur - max_seconds) > 5:
+        store.log("warn", f"只拿到 {int(dur)} 秒公开片段（原片 {int(reported)} 秒），"
+                          f"后面的内容无法访问", {"resource": rid})
+
     if not cues:
         _stage(rid, "抽取音轨", 26)
         if not os.path.exists(wav):
@@ -103,6 +127,42 @@ def _run(rid: str, max_seconds: float) -> None:
     _stage(rid, "切分章节", 76)
     chs = chap.build(cues, dur)
 
+    # 4.5 用 DeepSeek 重写标题 / 摘要 / 知识单元（不可用时退回规则）
+    llm_info = None
+    if llm.available():
+        _stage(rid, "DeepSeek 理解内容", 78)
+        try:
+            llm_info = llm.analyze(meta, chs)
+        except Exception as exc:
+            llm_info = None
+            store.log("warn", f"DeepSeek 分析失败，回退规则抽取：{exc}", {"resource": rid})
+        if llm_info:
+            for ch in chs:
+                got = (llm_info.get("chapters") or {}).get(ch["idx"])
+                if not got:
+                    continue
+                if got.get("title"):
+                    ch["title"] = str(got["title"])[:18]
+                if got.get("summary"):
+                    ch["summary"] = str(got["summary"])[:80]
+                items = []
+                for k in (got.get("knowledge") or [])[:3]:
+                    st = str(k.get("statement") or "").strip()
+                    if not st:
+                        continue
+                    items.append({"name": str(k.get("name") or st[:10])[:14],
+                                  "statement": st[:80],
+                                  "kind": k.get("kind") if k.get("kind") in
+                                  ("concept", "method", "principle", "point") else "point",
+                                  "t": _locate(ch, st)})
+                ch["knowledge"] = items
+            if llm_info.get("overview"):
+                store.update_resource(rid, overview=llm_info["overview"],
+                                      tags=json.dumps(llm_info.get("tags") or [], ensure_ascii=False))
+            store.update_resource(rid, analyzer="deepseek")
+            store.log("llm", f"DeepSeek 完成理解：{len(llm_info.get('chapters') or {})} 章",
+                      {"resource": rid})
+
     # 5. 关键帧 + 知识单元
     _stage(rid, "抽取关键帧", 82)
     total = max(1, len(chs))
@@ -112,7 +172,8 @@ def _run(rid: str, max_seconds: float) -> None:
         sid = store.add_segment(rid, ch["idx"], ch["title"], ch["start"], ch["end"],
                                 ch["summary"], ch["text"], ch["keywords"], frame)
         ch["sid"] = sid
-        for k in extract.extract(ch, limit=3):
+        items = ch.get("knowledge") or extract.extract(ch, limit=3)
+        for k in items:
             store.add_knowledge(rid, sid, k["name"], k["statement"], k["kind"], k["t"],
                                 ch["keywords"][:4], [meta.get("tname") or ""], None)
         _stage(rid, "抽取关键帧", 82 + int((i + 1) / total * 12))
@@ -130,17 +191,48 @@ def _run(rid: str, max_seconds: float) -> None:
                   ensure_ascii=False, indent=1)
 
 
-def graft(rid: str, meta: dict, chs: list[dict], dur: float) -> int:
+PALETTE = ["#6FE3C4", "#F5B455", "#8FB7FF", "#FF8FA3", "#B69CFF",
+           "#7FD1FF", "#9FE870", "#FFD36E", "#FFA07A", "#8CE0D6"]
+
+
+def ensure_branch(state: dict, name: str) -> str:
+    """树上没有这个领域，就开一根新枝。"""
+    name = (name or "").strip() or "其他"
+    for b in state["branches"]:
+        if b.get("name") == name:
+            return b["id"]
+    bid = "b_" + hashlib.md5(name.encode("utf-8")).hexdigest()[:6]
+    used = {b.get("color") for b in state["branches"]}
+    color = next((c for c in PALETTE if c not in used), PALETTE[0])
+    state["branches"].append({
+        "id": bid, "name": name[:8], "icon": "◈", "color": color,
+        "desc": f"从视频里长出来的新枝：{name}", "mastery": 30, "tags": [name],
+    })
+    return bid
+
+
+def graft(rid: str, meta: dict, chs: list[dict], dur: float,
+          overview: str = "", tags: list[str] | None = None) -> int:
     """把章节写进树：能合并就合并，合并不了才新开一枝。"""
     import engine
 
     state = engine.load_state()
     idx = engine.Index(state)
+
+    # 先定这条视频整体属于哪根枝，避免同一支视频被拆到四五个枝上
+    all_kw = [k for ch in chs for k in (ch.get("keywords") or [])][:24]
+    res_text = {"title": meta.get("title") or "",
+                "desc": " ".join([overview or ""] + all_kw),
+                "tags": list(tags or []) + all_kw}
+    home, home_score = engine.detect_branch(state, res_text)
+    if home == "b_inbox" or home_score < 0.3:
+        cand = meta.get("tname") or (all_kw[0] if all_kw else "其他")
+        home = ensure_branch(state, cand)
+
     added = 0
     for ch in chs:
         text = ch["title"] + " " + ch["summary"] + " " + " ".join(ch["keywords"])
-        branch, _ = engine.detect_branch(state, {"title": ch["title"], "desc": ch["summary"],
-                                                 "tags": ch["keywords"]})
+        branch = home
         best, best_score = None, 0.0
         for n, s in idx.score(text)[:4]:
             if s > best_score:

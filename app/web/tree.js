@@ -77,7 +77,9 @@
   }
 
   function layout(st) {
-    const branches = (st.branches || []);
+    const all = (st.branches || []);
+    const withNodes = all.filter((b) => (st.nodes || []).some((n) => n.branch === b.id));
+    const branches = withNodes.length ? withNodes : all;
     const groups = branches.map((b) => ({
       b, nodes: (st.nodes || []).filter((n) => n.branch === b.id),
     }));

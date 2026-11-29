@@ -514,3 +514,9 @@ body.notrans, body.notrans *{transition:none!important;animation:none!important}
 .dw-shot:hover figcaption{color:var(--jade)}
 .dw-quote{font-size:11.5px;line-height:1.7;color:var(--dim);padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)}
 .dw-quote .kn-t{margin-right:8px;border:1px solid rgba(111,227,196,.25);border-radius:5px;padding:1px 5px;color:var(--jade)}
+
+/* 阅读器：AI 概述与标签 */
+.rd-overview{font-size:13px;line-height:1.8;color:#cfd7e6;margin:10px 0 0;padding:12px 14px;
+  border-radius:10px;background:rgba(111,227,196,.06);border-left:2px solid rgba(111,227,196,.5)}
+.rd-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rd-tags span{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:3px 10px}

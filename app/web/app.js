@@ -578,6 +578,11 @@
             <span class="src">${srcLabel}</span>
           </div>
           <p class="rd-note">下面每一条都来自这支视频本身：时间戳来自语音分段，画面是从视频里真实抽出来的帧。</p>
+          ${r.overview ? `<p class="rd-overview">${esc(r.overview)}</p>` : ''}
+          ${(() => { try { const t = JSON.parse(r.tags || '[]'); return t.length ? `<div class="rd-tags">${t.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''; } catch (e) { return ''; } })()}
+          <div class="rd-badges" style="margin-top:12px">
+            <span>${r.analyzer === 'deepseek' ? 'DeepSeek 理解' : '规则抽取'}</span>
+          </div>
           <div class="rd-actions">
             <a class="btn" href="${esc(r.url)}?p=${r.page}" target="_blank" rel="noreferrer">去 B 站原片</a>
             <button class="btn" id="rd-back">回资源库</button>

@@ -1,4 +1,4 @@
-# 第三方依赖与出处
+﻿# 第三方依赖与出处
 
 本项目的原则：能原生实现的不引入，引入的写清版本、许可证、用途和改动。
 
@@ -15,6 +15,7 @@
 | SenseVoiceSmall（iic/SenseVoiceSmall） | master | Apache-2.0 | 中文语音识别权重（约 900MB） | 否，首次运行下载 |
 | fsmn-vad（iic/speech_fsmn_vad_zh-cn-16k-common-pytorch） | master | Apache-2.0 | 语音活动检测，用来给真实时间戳 | 否，首次运行下载 |
 | numpy | 2.3.5 | BSD-3 | 音频切片 | 否 |
+| DeepSeek API（deepseek-chat） | 线上服务 | 商用 API 条款 | 章节标题、摘要、知识单元抽取 | 否，按量计费 |
 
 安装命令（国内镜像）：
 
