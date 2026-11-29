@@ -252,12 +252,24 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     port = PORT
+    host = "127.0.0.1"
     args = sys.argv[1:]
     if "--port" in args:
         port = int(args[args.index("--port") + 1])
+    if "--lan" in args:
+        host = "0.0.0.0"   # 手机同局域网访问；仅在你信任的网络里用
     engine.decay(engine.load_state())
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"弈识 YISHI  ->  http://127.0.0.1:{port}", flush=True)
+    srv = ThreadingHTTPServer((host, port), Handler)
+    if host == "0.0.0.0":
+        import socket
+        try:
+            ip = socket.gethostbyname(socket.gethostname())
+        except Exception:
+            ip = "本机局域网 IP"
+        print(f"弈识 YISHI  ->  http://{ip}:{port}  (局域网模式，未加认证，勿在公共网络使用)",
+              flush=True)
+    else:
+        print(f"弈识 YISHI  ->  http://127.0.0.1:{port}", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
