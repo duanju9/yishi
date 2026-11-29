@@ -195,6 +195,16 @@ PALETTE = ["#6FE3C4", "#F5B455", "#8FB7FF", "#FF8FA3", "#B69CFF",
            "#7FD1FF", "#9FE870", "#FFD36E", "#FFA07A", "#8CE0D6"]
 
 
+def _title_words(title: str, n: int = 4) -> list[str]:
+    """从视频标题里取几个词当触发词，让「古法缸」这种口语说法也能命中。"""
+    import re as _re
+    from collections import Counter
+    s = _re.sub(r"[^\u4e00-\u9fa5A-Za-z0-9]", "", title or "")
+    grams = [s[i:i + 2] for i in range(len(s) - 1)]
+    stop = {"那么", "这个", "我们", "什么", "怎么", "一个", "如何", "可以", "教程", "视频"}
+    return [g for g, _ in Counter([g for g in grams if g not in stop]).most_common(n)]
+
+
 def ensure_branch(state: dict, name: str) -> str:
     """树上没有这个领域，就开一根新枝。"""
     name = (name or "").strip() or "其他"
@@ -261,8 +271,11 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                 "branch": branch,
                 "title": ch["title"],
                 "essence": ch["summary"],
-                "keywords": ch["keywords"],
-                "triggers": [ch["title"], f"{meta.get('title', '')[:12]} {ch['title']}"],
+                "keywords": list(dict.fromkeys(
+                    (ch["keywords"] or []) + list(tags or []) +
+                    [k for k in _title_words(meta.get("title") or "")]))[:10],
+                "triggers": [ch["title"], f"{meta.get('title', '')[:12]} {ch['title']}"]
+                            + [f"我想{kw}" for kw in (tags or [])[:2]],
                 "moves": moves or [{"t": ch["summary"], "why": ""}],
                 "prereq": [],
                 "mastery": 0,
