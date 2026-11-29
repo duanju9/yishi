@@ -1,5 +1,7 @@
 ﻿# 弈识 YISHI
 
+[![repo](https://img.shields.io/badge/github-duanju9%2Fyishi-6fe3c4)](https://github.com/duanju9/yishi)
+
 > 不替你记住更多，而是让你已经有的东西，在真事上真的用得上。
 
 一个跑在本机的个人认知工作台。把 B 站视频真的拆开：字幕（没有就用本地语音识别）、按语义切章节、
