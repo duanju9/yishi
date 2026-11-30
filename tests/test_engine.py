@@ -163,7 +163,7 @@ def test_calendar_empty_when_internalized():
 
 # ---------------------------------------------------------------- 内核进索引
 
-def test_index_matches_by_core_across_domains():
+def test_index_matches_transfer_targets_across_domains():
     """问「系统故障告警」这种跨领域词，能命中内核/可迁移层里的节点。"""
     st = make_state()
     idx = engine.Index(st)
@@ -178,3 +178,71 @@ def test_index_ignores_inbox_branch():
                         "moves": [], "keywords": [], "triggers": [], "essence": ""})
     idx = engine.Index(st)
     assert "n_inbox" not in [n["id"] for n in idx.nodes]
+
+
+# ---------------------------------------------------------------- 补漏：重复表态与档位走完
+
+def test_recommit_keeps_review_progress():
+    """只想改场景时，不能把已有复习进度清零。"""
+    st = make_state()
+    engine.set_commitment(st, "n1", agree="yes", kind="practical")
+    engine.review(st, "n1", remembered=True)          # stage -> 1
+    engine.set_commitment(st, "n1", agree="yes", kind="practical", scenario="公司值班")
+    c = st["nodes"][0]["commitment"]
+    assert c["stage"] == 1, "重复表态把复习进度清零了"
+    assert c["scenario"] == "公司值班"
+
+
+def test_recommit_after_kind_change_restarts():
+    """换知识类型（实用↔想知道）要重新排期，不能沿用旧档位。"""
+    st = make_state()
+    engine.set_commitment(st, "n1", agree="yes", kind="practical")
+    engine.review(st, "n1", remembered=True)
+    engine.set_commitment(st, "n1", agree="yes", kind="curiosity")
+    assert st["nodes"][0]["commitment"]["stage"] == 0
+
+
+def test_schedule_finished_is_not_reported_as_internalized():
+    """档位走完但掌握度没到深层：不能谎称"内化"。"""
+    st = make_state(mastery=0)
+    engine.set_commitment(st, "n1", agree="yes", kind="curiosity")   # 3 档
+    for _ in range(3):
+        engine.review(st, "n1", remembered=True)
+    c = st["nodes"][0]["commitment"]
+    assert c["done"] is True
+    assert c.get("stopReason") == "schedule-finished"
+    assert st["nodes"][0]["mastery"] < 68
+
+
+def test_internalized_has_its_own_reason():
+    st = make_state(mastery=66)
+    engine.set_commitment(st, "n1", agree="yes")
+    engine.review(st, "n1", remembered=True)
+    assert st["nodes"][0]["commitment"].get("stopReason") == "internalized"
+
+
+# ---------------------------------------------------------------- 补漏：iCalendar 转义与折行
+
+def test_ics_escapes_special_chars():
+    st = make_state()
+    st["nodes"][0]["title"] = "通知,流程;清单"
+    engine.set_commitment(st, "n1", agree="yes", scenario="公司,值班")
+    ics = engine.calendar_ics(st)
+    assert "\\," in ics or "\\;" in ics, "逗号/分号没有转义"
+
+
+def test_ics_lines_fold_within_75_octets():
+    st = make_state()
+    st["nodes"][0]["essence"] = "很长的要点" * 60
+    engine.set_commitment(st, "n1", agree="yes")
+    ics = engine.calendar_ics(st)
+    for line in ics.split("\r\n"):
+        assert len(line.encode("utf-8")) <= 76, f"有超长行：{line[:40]}"
+
+
+def test_ics_has_no_relative_alarm_on_all_day_event():
+    """全天事件不该带 -PT2H 的 VALARM（会在前一天 22:00 响）。"""
+    st = make_state()
+    engine.set_commitment(st, "n1", agree="yes")
+    ics = engine.calendar_ics(st)
+    assert "TRIGGER:-PT2H" not in ics

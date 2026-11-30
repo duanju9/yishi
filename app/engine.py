@@ -911,11 +911,20 @@ def set_commitment(state: dict, node_id: str, agree: str = "yes", scenario: str 
         return {"ok": False, "error": "没有这个知识点"}
     agree = agree if agree in ("yes", "partial", "no") else "yes"
     kind = kind if kind in REVIEW_SCHEDULE else "practical"
-    due = _next_due(0, kind) if (agree != "no" and node.get("mastery", 0) < 68) else None
+
+    # 重复表态（比如只想改场景）不能把已有复习进度清零
+    old = node.get("commitment") or {}
+    keep = (old and old.get("kind") == kind and old.get("agree") != "no"
+            and not old.get("done") and old.get("due")
+            and node.get("mastery", 0) < 68)
+    stage = int(old.get("stage") or 0) if keep else 0
+    due = old.get("due") if keep else (
+        _next_due(0, kind) if (agree != "no" and node.get("mastery", 0) < 68) else None)
+
     node["commitment"] = {
         "agree": agree, "kind": kind, "scenario": (scenario or "")[:60],
         "when": (when or "")[:40], "note": (note or "")[:120],
-        "at": now_iso(), "stage": 0, "due": due, "done": due is None,
+        "at": now_iso(), "stage": stage, "due": due, "done": due is None,
     }
     delta = {"yes": 4, "partial": 1, "no": -5}[agree]
     node["mastery"] = max(0, min(100, node.get("mastery", 0) + delta))
@@ -957,13 +966,22 @@ def review(state: dict, node_id: str, remembered: bool) -> dict:
     c["stage"] = stage
     c["lastReview"] = now_iso()
     nxt = _next_due(stage, kind)
-    if not nxt or node.get("mastery", 0) >= 68:
+    internalized = node.get("mastery", 0) >= 68
+    if internalized:
         c["due"] = None
         c["done"] = True
-        msg += "，这条内化了，不再提醒"
+        c["stopReason"] = "internalized"
+        msg += "，掌握度到深层了，不再提醒"
+    elif not nxt:
+        # 档位走完了但还没到深层：不再排期，但原因不是"内化"
+        c["due"] = None
+        c["done"] = True
+        c["stopReason"] = "schedule-finished"
+        msg += f"，{kind} 的复习档位走完了，暂不再提醒（可随时重新表态续期）"
     else:
         c["due"] = nxt
         c["done"] = False
+        c.pop("stopReason", None)
         msg += f"，下次 {nxt}"
     node["commitment"] = c
     node["layer"] = layer_of(node.get("mastery", 0))
@@ -995,8 +1013,35 @@ def due_reminders(state: dict) -> list[dict]:
     return out
 
 
+def _ics_escape(text: str) -> str:
+    """RFC 5545 TEXT 转义：反斜杠、分号、逗号、换行。"""
+    t = (text or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    return t.replace("\r\n", "\\n").replace("\n", "\\n")
+
+
+def _ics_fold(line: str) -> str:
+    """按 75 个八位组折行（RFC 5545 3.1），续行以空格开头。"""
+    raw = line.encode("utf-8")
+    if len(raw) <= 75:
+        return line
+    out, cur, limit = [], b"", 75
+    for ch in line:
+        b = ch.encode("utf-8")
+        if len(cur) + len(b) > limit:
+            out.append(cur.decode("utf-8"))
+            cur, limit = b"", 74
+        cur += b
+    if cur:
+        out.append(cur.decode("utf-8"))
+    return "\r\n ".join(out)
+
+
 def calendar_ics(state: dict) -> str:
-    """把复习计划导出成 .ics，手机日历可以直接订阅。"""
+    """把复习计划导出成 .ics，手机日历可以直接订阅。
+
+    全天事件不加 VALARM：相对 00:00 的 -PT2H 会在前一天 22:00 响，与直觉不符；
+    主流客户端对全天事件本身就会在当天提醒。
+    """
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YISHI//knowledge review//CN",
              "CALSCALE:GREGORIAN", "X-WR-CALNAME:弈识 · 该复习了"]
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
@@ -1011,20 +1056,19 @@ def calendar_ics(state: dict) -> str:
         if len(d) != 8:
             continue
         kind = c.get("kind") or "practical"
-        summary = f"复习：{clip(n.get('title') or '', 20)}"
-        desc = "类型：" + KIND_LABEL.get(kind, kind)
+        summary = _ics_escape(f"复习：{clip(n.get('title') or '', 20)}")
+        desc = "类型：" + _ics_escape(KIND_LABEL.get(kind, kind))
         if c.get("scenario"):
-            desc += "\\n场景：" + c["scenario"]
+            desc += "\\n场景：" + _ics_escape(c["scenario"])
         if n.get("essence"):
-            desc += "\\n要点：" + n["essence"]
+            desc += "\\n要点：" + _ics_escape(n["essence"])
         lines += [
             "BEGIN:VEVENT", f"UID:{n['id']}@yishi.local", f"DTSTAMP:{stamp}",
             f"DTSTART;VALUE=DATE:{d}", f"SUMMARY:{summary}", f"DESCRIPTION:{desc}",
-            "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY",
-            f"DESCRIPTION:{summary}", "END:VALARM", "END:VEVENT",
+            "TRANSP:TRANSPARENT", "END:VEVENT",
         ]
     lines.append("END:VCALENDAR")
-    return "\r\n".join(lines) + "\r\n"
+    return "\r\n".join(_ics_fold(x) for x in lines) + "\r\n"
 
 def health(state: dict) -> dict:
     nodes = state["nodes"]

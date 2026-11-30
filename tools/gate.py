@@ -37,8 +37,12 @@ def scan_imports() -> dict[str, list[str]]:
                     continue
                 path = os.path.join(root, f)
                 try:
-                    tree = ast.parse(open(path, encoding="utf-8").read())
-                except Exception:
+                    tree = ast.parse(open(path, encoding="utf-8-sig").read())
+                except Exception as exc:  # noqa: BLE001
+                    # 解析失败绝不能静默跳过：带 BOM 或语法错误的文件
+                    # 会因此绕过依赖扫描（实测过）。记成脏文件，由调用方判失败。
+                    hits.setdefault("__parse_error__", []).append(
+                        f"{os.path.relpath(path, ROOT)}: {type(exc).__name__}")
                     continue
                 for node in ast.walk(tree):
                     names: list[str] = []
@@ -57,6 +61,14 @@ def cmd_deps() -> int:
         allow = (json.load(open(ALLOW, encoding="utf-8")).get("packages") or {})
     std = set(sys.stdlib_module_names)
     hits = scan_imports()
+
+    dirty = hits.pop("__parse_error__", [])
+    if dirty:
+        print(f"有 {len(dirty)} 个 Python 文件解析失败，依赖扫描无法确认：")
+        for d in dirty[:10]:
+            print("  -", d)
+        print("\n先修语法（常见原因：UTF-8 BOM、编辑器写坏了），再跑闸门。")
+        return 1
 
     third = {k: v for k, v in hits.items() if k not in std and k not in LOCAL_MODULES}
     bad = {k: v for k, v in third.items() if k not in allow}

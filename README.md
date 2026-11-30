@@ -28,15 +28,38 @@ B 站链接 ──► 元数据（标题/UP/分P/时长）
 
 实测（本机，CPU）：一支 5 分 40 秒的视频，从贴链接到全部入树，**约 30 秒**。
 
-## 打开它
+## 快速开始
 
 ```powershell
-.\start.ps1
-# 或者
-python app\server.py --port 8902
+git clone https://github.com/duanju9/yishi.git
+cd yishi
+
+python -m pip install -r requirements.txt          # 国内加 -i https://pypi.tuna.tsinghua.edu.cn/simple
+python -m pip install -r requirements.txt -c <(echo pytest) 2>$null  # 开发用：pytest>=7.4
+
+# 可选：本地 ASR 模型（约 900MB，不装就没法识别无字幕视频）
+python tools\setup_models.py
+
+# 可选：一条命令看效果（空库时摄入一条 38 秒示例视频）
+python tools\seed_demo.py
+
+.\start.ps1                                        # 默认 8902
+.\start.ps1 -Port 8903 -Lan                        # 换端口 / 局域网可访问
 ```
 
 打开 <http://127.0.0.1:8902>。
+
+> 注意：`app\server.py` 单独启动也能跑，但 `start.ps1` 会自动把模型路径（`YISHI_ASR_MODEL`）
+> 和依赖检查处理好，推荐用它。
+
+## 提交前门禁
+
+```powershell
+python tools\check.py            # = 依赖白名单 + spec + 全量测试，一次跑完
+python tools\install_hooks.py    # 装 git pre-commit 钩子（每台 clone 装一次）
+```
+
+规则见 [AGENTS.md](AGENTS.md)：没有 spec 不开工、依赖必须登记、测试不过不许提交。
 
 首次做视频拆解前，需要准备本地识别模型（约 900MB，只下一次）：
 

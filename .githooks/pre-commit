@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# 弈识 YISHI 提交前门禁（由 tools/install_hooks.py 安装）
+#
+# 依次跑：
+#   1. python tools/gate.py deps     —— AGENTS.md 第二节：依赖白名单
+#   2. python -m pytest tests -q     —— AGENTS.md 第四节：测试门禁
+# 任一失败 → exit 1，提交被拦下。
+#
+# 找 Python 的顺序（都不成立才报错）：
+#   $YISHI_PYTHON → git config --local yishi.python → python → py -3
+# 不在脚本里硬编码任何绝对路径。
+
+set -u
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    printf '%s\n' "✗ 不在 git 仓库里，无法运行提交前门禁。"
+    exit 1
+}
+cd "$ROOT" || exit 1
+
+say() { printf '%s\n' "$*"; }
+
+usable() {
+    # 不只看退出码：Windows 商店的 python.exe 空壳可能返回 0 但没有输出
+    OUT=$("$@" -c 'import sys; print(sys.executable)' 2>/dev/null) || return 1
+    [ -n "$OUT" ]
+}
+
+PY=()
+if [ -n "${YISHI_PYTHON:-}" ] && usable "$YISHI_PYTHON"; then
+    PY=("$YISHI_PYTHON")
+fi
+
+if [ ${#PY[@]} -eq 0 ]; then
+    LOCAL_PY=$(git config --local --get yishi.python 2>/dev/null || true)
+    if [ -n "$LOCAL_PY" ] && usable "$LOCAL_PY"; then
+        PY=("$LOCAL_PY")
+    fi
+fi
+
+if [ ${#PY[@]} -eq 0 ] && command -v python >/dev/null 2>&1 && usable python; then
+    PY=(python)
+fi
+
+if [ ${#PY[@]} -eq 0 ] && command -v py >/dev/null 2>&1 && usable py -3; then
+    PY=(py -3)
+fi
+
+if [ ${#PY[@]} -eq 0 ]; then
+    say "✗ 找不到可用的 Python（试过 python 和 py -3）。"
+    say "  装依赖： python -m pip install -r requirements.txt"
+    say "  或先跑： python tools/install_hooks.py --python C:/Python312/python.exe"
+    exit 1
+fi
+
+run_py() { "${PY[@]}" "$@"; }
+
+if [ ! -f tools/gate.py ]; then
+    say "✗ 找不到 tools/gate.py，仓库不完整。"
+    exit 1
+fi
+
+say "→ 依赖白名单：python tools/gate.py deps"
+if ! run_py tools/gate.py deps; then
+    say ""
+    say "✗ 依赖闸门未通过。按 AGENTS.md 第二节处理："
+    say "  1) 新包先登记 deps.allow.json（why / license / since）"
+    say "  2) 在 docs/specs/<slug>.md 的「依赖」段写理由"
+    exit 1
+fi
+
+say ""
+say "→ 测试：python -m pytest tests -q"
+if ! run_py -m pytest tests -q; then
+    say ""
+    say "✗ 测试未通过。按 AGENTS.md 第四节处理："
+    say "  1) 不许提交没有测试覆盖的改动"
+    say "  2) 修 bug 只围绕报错改，不顺手重构"
+    say "  3) 说清楚哪条测试从红变绿"
+    say "  （缺 pytest？ python -m pip install -r requirements.txt）"
+    exit 1
+fi
+
+say ""
+say "✓ 提交前门禁通过：deps + tests（AGENTS.md 第二、四节）"
+exit 0

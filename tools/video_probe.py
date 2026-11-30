@@ -1,4 +1,4 @@
-﻿"""跑一遍视频预分析，看看挑了几帧、省了多少。
+"""跑一遍视频预分析，看看挑了几帧、省了多少。
 
     python tools/video_probe.py <resource_id 或本地 mp4> [--budget 3]
 """

@@ -1,0 +1,28 @@
+# 弈识 YISHI 依赖清单（Python 3.10+）
+#
+# 白名单与许可证见 deps.allow.json，规则见 AGENTS.md 第二节：
+# 这里出现的每个第三方包都必须先在 deps.allow.json 登记，否则 tools/gate.py deps 会拦。
+#
+#   python -m pip install -r requirements.txt
+#
+# 国内网络装不动官方 PyPI 时，加镜像：
+#   python -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 分镜图 / 联系表拼图；代码只用到 PIL.Image / ImageDraw
+Pillow>=10.0
+
+# 本地中文 ASR（SenseVoiceSmall，MIT）。会连带装 torch / torchaudio，体积较大；
+# 只跑界面不摄入视频时可以暂时不装，摄入时会自动退回「无 ASR」并如实报错
+funasr>=1.1
+
+# 自带 ffmpeg 二进制：截取、抽音轨、场景检测、抽帧，用户机器不需要预装 ffmpeg
+imageio-ffmpeg>=0.5
+
+# funasr 的运行时依赖；项目内只做音频切片与张量传参，不写业务逻辑
+numpy>=1.24
+
+# 从 ModelScope 拉 SenseVoice 权重（HuggingFace 在目标网络不可达），只被 tools/setup_models.py 使用
+modelscope>=1.20
+
+# ── 开发 / 测试：提交前门禁 .githooks/pre-commit 需要，只跑应用可以不装 ──
+pytest>=7.4
