@@ -1,4 +1,4 @@
-﻿"""弈识 YISHI · 本地服务（stdlib）。
+"""弈识 YISHI · 本地服务（stdlib）。
 
     python app/server.py --port 8902
 
@@ -143,8 +143,16 @@ class Handler(BaseHTTPRequestHandler):
                 return
             segs = store.segments_of(rid)
             kn = store.knowledge_of(rid)
+            vision = None
+            vpath = os.path.join(store.RES_DIR, rid, "vision.json")
+            if os.path.exists(vpath):
+                try:
+                    with open(vpath, encoding="utf-8") as fh:
+                        vision = json.load(fh)
+                except Exception:
+                    vision = None
             self.send_json({"resource": res, "segments": segs, "knowledge": kn,
-                            "events": store.events(20)})
+                            "vision": vision, "events": store.events(20)})
             return
         if path.startswith("/api/node/"):
             nid = path.rsplit("/", 1)[-1]

@@ -46,10 +46,15 @@ def _stage(rid: str, stage: str, progress: int) -> None:
     store.update_resource(rid, stage=stage, progress=progress)
 
 
-def _pick_frame(clip: str, rid: str, idx: int, t: float, cuts: list[float]) -> str | None:
-    """优先取章节内最近的画面切换点，否则取章节起点后 2 秒。"""
-    cand = [c for c in cuts if abs(c - t) <= 12]
-    at = min(cand, key=lambda c: abs(c - t)) if cand else t + 2.0
+def _pick_frame(clip: str, rid: str, idx: int, t: float, cuts: list[float],
+                chosen: dict | None = None) -> str | None:
+    """优先用预分析挑出来的帧（切镜/画面突变），退回最近切点，再退回起点后 2 秒。"""
+    at = None
+    if chosen and chosen.get("t") is not None:
+        at = float(chosen["t"])
+    if at is None:
+        cand = [c for c in cuts if abs(c - t) <= 12]
+        at = min(cand, key=lambda c: abs(c - t)) if cand else t + 2.0
     name = f"frames/ch{idx:02d}_{int(at):05d}.jpg"
     dest = os.path.join(_dir(rid), name)
     r = media.frame_at(clip, at, dest, width=880)
@@ -116,16 +121,29 @@ def _run(rid: str, max_seconds: float) -> None:
     with open(os.path.join(_dir(rid), "transcript.json"), "w", encoding="utf-8") as fh:
         json.dump({"source": tsource, "cues": cues}, fh, ensure_ascii=False, indent=1)
 
-    # 3. 画面：场景切点
-    _stage(rid, "分析画面切点", 70)
-    try:
-        cuts = [c["t"] for c in media.scene_cuts(clip, threshold=0.32, max_seconds=dur)]
-    except Exception:
-        cuts = []
 
     # 4. 章节
     _stage(rid, "切分章节", 76)
     chs = chap.build(cues, dur)
+
+    # 4.2 视觉预分析：ffmpeg 量测全片（零 token），给每章挑有信息量的帧
+    _stage(rid, "预分析画面", 78)
+    clip_cuts: list[float] = []
+    picked: dict[int, list[dict]] = {}
+    try:
+        from . import vision
+        vplan = vision.plan(clip, [{"title": c.get("title"), "start": c.get("start", 0.0),
+                                    "end": c.get("end", dur)} for c in chs], budget=2)
+        clip_cuts = [f["t"] for ch in vplan["chapters"] for f in ch["frames"]]
+        for i, ch in enumerate(vplan["chapters"]):
+            picked[i] = ch["frames"]
+        with open(os.path.join(_dir(rid), "vision.json"), "w", encoding="utf-8") as fh:
+            json.dump(vplan, fh, ensure_ascii=False)
+        store.log("vision", f"预分析：量测 {vplan['frames_measured']} 帧，挑出 {vplan['picked_frames']} 帧"
+                            f"（均匀抽帧需 {vplan['uniform_frames']} 张，省 {vplan['saving'] * 100:.0f}%）",
+                  {"resource": rid})
+    except Exception as exc:
+        store.log("vision", f"视觉预分析不可用：{exc}", {"resource": rid})
 
     # 4.5 用 DeepSeek 重写标题 / 摘要 / 知识单元（不可用时退回规则）
     llm_info = None
@@ -167,7 +185,7 @@ def _run(rid: str, max_seconds: float) -> None:
     _stage(rid, "抽取关键帧", 82)
     total = max(1, len(chs))
     for i, ch in enumerate(chs):
-        frame = _pick_frame(clip, rid, i, ch["start"], cuts)
+        frame = _pick_frame(clip, rid, i, ch["start"], clip_cuts, (picked.get(i) or [None])[0])
         ch["frame"] = frame
         sid = store.add_segment(rid, ch["idx"], ch["title"], ch["start"], ch["end"],
                                 ch["summary"], ch["text"], ch["keywords"], frame)
