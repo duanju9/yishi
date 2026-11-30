@@ -55,6 +55,10 @@ CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, type TEXT, text TEXT, payload TEXT
 );
 
+CREATE TABLE IF NOT EXISTS claim_variants (
+  id TEXT PRIMARY KEY, a TEXT, b TEXT, kind TEXT, score REAL, why TEXT, created_at TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_seg_res ON segments(resource_id, idx);
 CREATE INDEX IF NOT EXISTS idx_k_res ON knowledge(resource_id);
 CREATE INDEX IF NOT EXISTS idx_k_node ON knowledge(node_id);
@@ -77,6 +81,15 @@ def connect() -> sqlite3.Connection:
                      ("merged", "ALTER TABLE resources ADD COLUMN merged INTEGER DEFAULT 0"),
                      ("conflicts", "ALTER TABLE resources ADD COLUMN conflicts INTEGER DEFAULT 0"),
                      ("quality", "ALTER TABLE resources ADD COLUMN quality REAL DEFAULT 0")):
+        try:
+            conn.execute(ddl)
+        except sqlite3.OperationalError:
+            pass
+    for col, ddl in (("level", "ALTER TABLE knowledge ADD COLUMN level TEXT DEFAULT 'foundation'"),
+                     ("scene_tags", "ALTER TABLE knowledge ADD COLUMN scene_tags TEXT"),
+                     ("uses", "ALTER TABLE knowledge ADD COLUMN uses TEXT"),
+                     ("variant_of", "ALTER TABLE knowledge ADD COLUMN variant_of TEXT"),
+                     ("confidence", "ALTER TABLE knowledge ADD COLUMN confidence REAL DEFAULT 0.5")):
         try:
             conn.execute(ddl)
         except sqlite3.OperationalError:
@@ -211,6 +224,69 @@ def knowledge_of(rid: str) -> list[dict]:
 def knowledge_by_node(node_id: str) -> list[dict]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM knowledge WHERE node_id=?", (node_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+# ---------------------------------------------------------------- 分层与变体
+def set_strata(kid: str, level: str, scene_tags: list[str], uses: list[str],
+               confidence: float = 0.5) -> None:
+    with connect() as conn:
+        conn.execute(
+            "UPDATE knowledge SET level=?, scene_tags=?, uses=?, confidence=? WHERE id=?",
+            (level, json.dumps(scene_tags, ensure_ascii=False),
+             json.dumps(uses, ensure_ascii=False), confidence, kid))
+
+
+def knowledge_all() -> list[dict]:
+    """所有 claim + 它所在章节的帧/时间 + 资源标题，供意图召回一次取全。"""
+    with connect() as conn:
+        rows = conn.execute(
+            """SELECT k.*, s.title AS seg_title, s.start AS seg_start, s.end AS seg_end,
+                      s.frame AS frame, r.title AS res_title, r.up AS res_up,
+                      r.url AS res_url, r.quality AS res_quality, r.bvid AS bvid,
+                      r.page AS page
+               FROM knowledge k
+               LEFT JOIN segments s ON s.id = k.segment_id
+               LEFT JOIN resources r ON r.id = k.resource_id
+               ORDER BY k.t""").fetchall()
+    out = []
+    for r in rows:
+        d = dict(r)
+        for f in ("keywords", "domains", "scene_tags", "uses"):
+            try:
+                d[f] = json.loads(d.get(f) or "[]")
+            except Exception:
+                d[f] = []
+        d["level"] = d.get("level") or "foundation"
+        out.append(d)
+    return out
+
+
+def clear_variants() -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM claim_variants")
+
+
+def add_variant(a: str, b: str, kind: str, score: float, why: str) -> str:
+    vid = new_id("var")
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO claim_variants(id,a,b,kind,score,why,created_at) VALUES(?,?,?,?,?,?,?)",
+            (vid, a, b, kind, score, why, now()))
+    return vid
+
+
+def variants_of(kid: str) -> list[dict]:
+    with connect() as conn:
+        rows = conn.execute("SELECT * FROM claim_variants WHERE a=? OR b=?",
+                            (kid, kid)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def variants_all(limit: int = 200) -> list[dict]:
+    with connect() as conn:
+        rows = conn.execute("SELECT * FROM claim_variants ORDER BY score DESC LIMIT ?",
+                            (limit,)).fetchall()
     return [dict(r) for r in rows]
 
 

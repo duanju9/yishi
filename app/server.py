@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine  # noqa: E402
+import intent  # noqa: E402
 import store  # noqa: E402
 from pipeline import bili, run as pipeline_run  # noqa: E402
 
@@ -182,6 +183,29 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/events":
             self.send_json({"items": store.events(int(qs.get("n", ["40"])[0]))})
             return
+        if path == "/api/variants":
+            rows = {r["id"]: r for r in store.knowledge_all()}
+            out = []
+            for v in store.variants_all(int(qs.get("n", ["200"])[0])):
+                a, b = rows.get(v["a"]), rows.get(v["b"])
+                if not a or not b:
+                    continue
+                out.append({"kind": v["kind"], "score": v["score"], "why": v["why"],
+                            "a": {"id": a["id"], "statement": a["statement"],
+                                  "rid": a["resource_id"], "t": a["t"],
+                                  "title": a.get("res_title")},
+                            "b": {"id": b["id"], "statement": b["statement"],
+                                  "rid": b["resource_id"], "t": b["t"],
+                                  "title": b.get("res_title")}})
+            self.send_json({"items": out})
+            return
+        if path == "/api/strata":
+            rows = store.knowledge_all()
+            f = [r for r in rows if (r.get("level") or "foundation") == "foundation"]
+            s = [r for r in rows if r.get("level") == "scenario"]
+            self.send_json({"total": len(rows), "foundation": len(f), "scenario": len(s),
+                            "variants": len(store.variants_all(1000))})
+            return
         if path == "/api/stats":
             self.send_json(store.stats())
             return
@@ -222,6 +246,9 @@ class Handler(BaseHTTPRequestHandler):
     def route_post(self, path, body):
         if path == "/api/recall":
             self.send_json(engine.recall(self.state(), body.get("query", "")))
+            return
+        if path == "/api/intent":
+            self.send_json(intent.recall_intent(self.state(), body.get("query", "")))
             return
         if path == "/api/use":
             self.send_json(engine.mark_use(self.state(), body.get("id", ""), body.get("kind", "used")))

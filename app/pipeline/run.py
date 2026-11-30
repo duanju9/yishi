@@ -289,6 +289,16 @@ def _run(rid: str, max_seconds: float) -> None:
                     tags=(llm_info or {}).get("tags") or [],
                     system=(llm_info or {}).get("system") or {})
 
+    # 7. 通用层 / 特化场景 + 变体（规则，不调用模型；失败不影响摄入）
+    try:
+        from . import stratify
+        stratify.apply(rid)
+        stratify.link_variants()
+        store.log("stratify", "已标注通用层/特化场景并重建变体关系", {"resource": rid})
+    except Exception as exc:  # noqa: BLE001
+        store.log("error", f"分层失败（不阻断）：{type(exc).__name__}: {exc}",
+                  {"resource": rid})
+
     store.update_resource(rid, status="done", stage="完成", progress=100,
                           chapters=len(chs),
                           knowledge=len(store.knowledge_of(rid)),

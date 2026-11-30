@@ -25,6 +25,21 @@ LOCAL_MODULES = {"app", "pipeline", "engine", "store", "media", "run", "llm", "c
                  "asr", "bili", "extract", "vision", "server"}
 
 
+def _local_modules() -> set[str]:
+    """项目内模块 = 硬编码的旧名字 + app/ 下真实存在的 .py。
+
+    手写清单会随新模块过期（实测：新增 app/intent.py 后被误判成第三方包）。
+    这里以目录为准，避免每次加模块都要改闸门。
+    """
+    names = set(LOCAL_MODULES)
+    app_dir = os.path.join(ROOT, "app")
+    if os.path.isdir(app_dir):
+        for f in os.listdir(app_dir):
+            if f.endswith(".py"):
+                names.add(f[:-3])
+    return names
+
+
 # ---------------------------------------------------------------- deps
 
 def scan_imports() -> dict[str, list[str]]:
@@ -70,7 +85,7 @@ def cmd_deps() -> int:
         print("\n先修语法（常见原因：UTF-8 BOM、编辑器写坏了），再跑闸门。")
         return 1
 
-    third = {k: v for k, v in hits.items() if k not in std and k not in LOCAL_MODULES}
+    third = {k: v for k, v in hits.items() if k not in std and k not in _local_modules()}
     bad = {k: v for k, v in third.items() if k not in allow}
 
     print(f"扫描到第三方包 {len(third)} 个：{', '.join(sorted(third)) or '无'}")

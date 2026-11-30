@@ -33,3 +33,17 @@ data/*.tmp
 
 # 基准测试产物，不入库
 bench_*.db
+
+# v2 实验体积大的部分（脚本、标注、结果 JSON、Demo 页仍在库里，见 exp/README.md）
+exp/v2/
+exp/v3/
+exp/vendor/
+exp/tmp/
+exp/clips/
+exp/frames/
+exp/models/
+exp/mpl/
+exp/pose_scans/
+exp/backup/
+exp/pip*.log
+exp/bench*.log

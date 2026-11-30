@@ -1,0 +1,508 @@
+{
+ "accessed_at": "2026-11-30T21:04:33+08:00",
+ "source": "api.github.com /repos/{owner}/{repo}",
+ "items": {
+  "breakthrough/PySceneDetect": {
+   "cat": "video",
+   "full_name": "Breakthrough/PySceneDetect",
+   "stars": 5703,
+   "license": "BSD-3-Clause",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 55,
+   "size_kb": 214308,
+   "score": 0.97
+  },
+  "FFmpeg/FFmpeg": {
+   "cat": "video",
+   "full_name": "FFmpeg/FFmpeg",
+   "stars": 68489,
+   "license": "NOASSERTION",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "C",
+   "open_issues": 3,
+   "size_kb": 515504,
+   "score": 0.92
+  },
+  "PaddlePaddle/PaddleOCR": {
+   "cat": "vision",
+   "full_name": "PaddlePaddle/PaddleOCR",
+   "stars": 93495,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-09-16",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 301,
+   "size_kb": 1970859,
+   "score": 0.91
+  },
+  "RapidAI/RapidOCR": {
+   "cat": "vision",
+   "full_name": "RapidAI/RapidOCR",
+   "stars": 8669,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 34,
+   "size_kb": 50991,
+   "score": 0.99
+  },
+  "google-ai-edge/mediapipe": {
+   "cat": "pose",
+   "full_name": "google-ai-edge/mediapipe",
+   "stars": 37953,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-11-26",
+   "archived": false,
+   "language": "C++",
+   "open_issues": 241,
+   "size_kb": 614762,
+   "score": 0.98
+  },
+  "open-mmlab/mmpose": {
+   "cat": "pose",
+   "full_name": "open-mmlab/mmpose",
+   "stars": 8097,
+   "license": "Apache-2.0",
+   "pushed_at": "2025-08-04",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 340,
+   "size_kb": 56136,
+   "score": 0.51
+  },
+  "kennymckormick/pyskl": {
+   "cat": "pose",
+   "full_name": "kennymckormick/pyskl",
+   "stars": 1271,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-02-19",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 101,
+   "size_kb": 2194,
+   "score": 0.47
+  },
+  "ultralytics/ultralytics": {
+   "cat": "pose",
+   "full_name": "ultralytics/ultralytics",
+   "stars": 63876,
+   "license": "AGPL-3.0",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 62,
+   "size_kb": 68506,
+   "score": 0.85
+  },
+  "openpifpaf/openpifpaf": {
+   "cat": "pose",
+   "full_name": "openpifpaf/openpifpaf",
+   "stars": 1265,
+   "license": "NOASSERTION",
+   "pushed_at": "2024-08-15",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 50,
+   "size_kb": 56143,
+   "score": 0.39
+  },
+  "openai/whisper": {
+   "cat": "asr",
+   "full_name": "openai/whisper",
+   "stars": 113805,
+   "license": "MIT",
+   "pushed_at": "2026-08-31",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 190,
+   "size_kb": 12797,
+   "score": 0.9
+  },
+  "ggml-org/whisper.cpp": {
+   "cat": "asr",
+   "full_name": "ggml-org/whisper.cpp",
+   "stars": 55687,
+   "license": "MIT",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "C++",
+   "open_issues": 371,
+   "size_kb": 51999,
+   "score": 0.99
+  },
+  "SYSTRAN/faster-whisper": {
+   "cat": "asr",
+   "full_name": "SYSTRAN/faster-whisper",
+   "stars": 27126,
+   "license": "MIT",
+   "pushed_at": "2026-11-25",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 33,
+   "size_kb": 40569,
+   "score": 0.99
+  },
+  "modelscope/FunASR": {
+   "cat": "asr",
+   "full_name": "modelscope/FunASR",
+   "stars": 21174,
+   "license": "MIT",
+   "pushed_at": "2026-11-28",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 74,
+   "size_kb": 129272,
+   "score": 0.99
+  },
+  "snakers4/silero-vad": {
+   "cat": "asr",
+   "full_name": "snakers4/silero-vad",
+   "stars": 10799,
+   "license": "MIT",
+   "pushed_at": "2026-11-26",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 12,
+   "size_kb": 125324,
+   "score": 0.99
+  },
+  "QwenLM/Qwen2.5-VL": {
+   "cat": "vlm",
+   "full_name": "QwenLM/Qwen3-VL",
+   "stars": 20274,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-01-30",
+   "archived": false,
+   "language": "Jupyter Notebook",
+   "open_issues": 444,
+   "size_kb": 138076,
+   "score": 0.62
+  },
+  "OpenGVLab/InternVL": {
+   "cat": "vlm",
+   "full_name": "OpenGVLab/InternVL",
+   "stars": 10173,
+   "license": "MIT",
+   "pushed_at": "2025-09-22",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 319,
+   "size_kb": 40557,
+   "score": 0.54
+  },
+  "haotian-liu/LLaVA": {
+   "cat": "vlm",
+   "full_name": "haotian-liu/LLaVA",
+   "stars": 25096,
+   "license": "Apache-2.0",
+   "pushed_at": "2024-08-12",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 1140,
+   "size_kb": 14057,
+   "score": 0.51
+  },
+  "vllm-project/vllm": {
+   "cat": "vlm",
+   "full_name": "vllm-project/vllm",
+   "stars": 97887,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 11436,
+   "size_kb": 395915,
+   "score": 0.8
+  },
+  "ollama/ollama": {
+   "cat": "vlm",
+   "full_name": "ollama/ollama",
+   "stars": 188595,
+   "license": "MIT",
+   "pushed_at": "2026-11-29",
+   "archived": false,
+   "language": "Go",
+   "open_issues": 4867,
+   "size_kb": 98303,
+   "score": 0.95
+  },
+  "PyAV-Org/PyAV": {
+   "cat": "video",
+   "full_name": "PyAV-Org/PyAV",
+   "stars": 3352,
+   "license": "BSD-3-Clause",
+   "pushed_at": "2026-11-28",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 9,
+   "size_kb": 18799,
+   "score": 0.96
+  },
+  "Zulko/moviepy": {
+   "cat": "video",
+   "full_name": "Zulko/moviepy",
+   "stars": 15240,
+   "license": "MIT",
+   "pushed_at": "2026-08-26",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 98,
+   "size_kb": 169976,
+   "score": 0.88
+  },
+  "getzep/graphiti": {
+   "cat": "memory",
+   "full_name": "getzep/graphiti",
+   "stars": 33198,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-11-27",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 587,
+   "size_kb": 89,
+   "score": 0.96,
+   "source": "api.github.com search 快照"
+  },
+  "mem0ai/mem0": {
+   "cat": "memory",
+   "full_name": "mem0ai/mem0",
+   "stars": 69662,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-11-27",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 1041,
+   "size_kb": 91,
+   "score": 0.97,
+   "source": "api.github.com search 快照"
+  },
+  "letta-ai/letta": {
+   "cat": "memory",
+   "full_name": "letta-ai/letta",
+   "stars": 25597,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-10-18",
+   "archived": false,
+   "language": null,
+   "open_issues": 1,
+   "size_kb": 96,
+   "score": 0.95,
+   "source": "api.github.com search 快照"
+  },
+  "facebookresearch/faiss": {
+   "cat": "retrieval",
+   "full_name": "facebookresearch/faiss",
+   "stars": 41978,
+   "license": "MIT",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "C++",
+   "open_issues": 413,
+   "size_kb": 88,
+   "score": 0.98,
+   "source": "api.github.com search 快照"
+  },
+  "khoj-ai/khoj": {
+   "cat": "memory",
+   "full_name": "khoj-ai/khoj",
+   "stars": 38294,
+   "license": "AGPL-3.0",
+   "pushed_at": "2026-08-02",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 181,
+   "size_kb": 74,
+   "score": 0.71,
+   "source": "api.github.com search 快照"
+  },
+  "neo4j/neo4j": {
+   "cat": "graph",
+   "full_name": "neo4j/neo4j",
+   "stars": 17514,
+   "license": "GPL-3.0",
+   "pushed_at": "2026-11-23",
+   "archived": false,
+   "language": "Java",
+   "open_issues": 261,
+   "size_kb": 81,
+   "score": 0.81,
+   "source": "api.github.com search 快照"
+  },
+  "FalkorDB/FalkorDB": {
+   "cat": "graph",
+   "full_name": "FalkorDB/FalkorDB",
+   "stars": 10569,
+   "license": "NOASSERTION",
+   "pushed_at": "2026-11-30",
+   "archived": false,
+   "language": "Rust",
+   "open_issues": 890,
+   "size_kb": 64,
+   "score": 0.76,
+   "source": "api.github.com search 快照"
+  },
+  "asg017/sqlite-vec": {
+   "cat": "retrieval",
+   "full_name": "asg017/sqlite-vec",
+   "stars": 8290,
+   "license": "Apache-2.0",
+   "pushed_at": "2026-05-18",
+   "archived": false,
+   "language": "C",
+   "open_issues": 252,
+   "size_kb": 79,
+   "score": 0.72,
+   "source": "api.github.com search 快照"
+  },
+  "basicmachines-co/basic-memory": {
+   "cat": "memory",
+   "full_name": "basicmachines-co/basic-memory",
+   "stars": 4783,
+   "license": "AGPL-3.0",
+   "pushed_at": "2026-11-29",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 85,
+   "size_kb": 85,
+   "score": 0.79,
+   "source": "api.github.com search 快照"
+  },
+  "kuzudb/kuzu": {
+   "cat": "graph",
+   "full_name": "kuzudb/kuzu",
+   "stars": 4021,
+   "license": "MIT",
+   "pushed_at": "2025-10-10",
+   "archived": true,
+   "language": "C++",
+   "open_issues": 329,
+   "size_kb": 33,
+   "score": 0.38,
+   "source": "api.github.com search 快照"
+  },
+  "open-spaced-repetition/py-fsrs": {
+   "cat": "srs",
+   "full_name": "open-spaced-repetition/py-fsrs",
+   "stars": 542,
+   "license": "MIT",
+   "pushed_at": "2026-11-29",
+   "archived": false,
+   "language": "Python",
+   "open_issues": 0,
+   "size_kb": 92,
+   "score": 0.92,
+   "source": "api.github.com search 快照"
+  }
+ },
+ "failed": [
+  [
+   "m-bain/whisperX",
+   "HTTP 403"
+  ],
+  [
+   "OpenBMB/MiniCPM-V",
+   "HTTP 403"
+  ],
+  [
+   "ggml-org/llama.cpp",
+   "HTTP 403"
+  ],
+  [
+   "facebookresearch/decord",
+   "HTTP 404"
+  ],
+  [
+   "getzep/graphiti",
+   "HTTP 403"
+  ],
+  [
+   "mem0ai/mem0",
+   "HTTP 403"
+  ],
+  [
+   "letta-ai/letta",
+   "HTTP 403"
+  ],
+  [
+   "topoteretes/cognee",
+   "HTTP 403"
+  ],
+  [
+   "WujiangXu/A-mem",
+   "HTTP 403"
+  ],
+  [
+   "OSU-NLP-Group/HippoRAG",
+   "HTTP 403"
+  ],
+  [
+   "basicmachines-co/basic-memory",
+   "HTTP 403"
+  ],
+  [
+   "khoj-ai/khoj",
+   "HTTP 403"
+  ],
+  [
+   "kuzudb/kuzu",
+   "HTTP 403"
+  ],
+  [
+   "neo4j/neo4j",
+   "HTTP 403"
+  ],
+  [
+   "FalkorDB/FalkorDB",
+   "HTTP 403"
+  ],
+  [
+   "asg017/sqlite-vec",
+   "HTTP 403"
+  ],
+  [
+   "facebookresearch/faiss",
+   "HTTP 403"
+  ],
+  [
+   "nmslib/hnswlib",
+   "HTTP 403"
+  ],
+  [
+   "unum-cloud/usearch",
+   "HTTP 403"
+  ],
+  [
+   "chroma-core/chroma",
+   "HTTP 403"
+  ],
+  [
+   "lancedb/lancedb",
+   "HTTP 403"
+  ],
+  [
+   "FlagOpen/FlagEmbedding",
+   "HTTP 403"
+  ],
+  [
+   "UKPLab/sentence-transformers",
+   "HTTP 403"
+  ],
+  [
+   "tantivy-search/tantivy",
+   "HTTP 403"
+  ],
+  [
+   "open-spaced-repetition/py-fsrs",
+   "HTTP 403"
+  ],
+  [
+   "open-spaced-repetition/fsrs4anki",
+   "HTTP 403"
+  ]
+ ],
+ "note": " 其中 11 个来自 search API 快照，其余来自 /repos 快照；限流导致部分仓库未取数。"
+}

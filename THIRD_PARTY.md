@@ -1,4 +1,4 @@
-﻿# 第三方依赖与出处
+# 第三方依赖与出处
 
 本项目的原则：能原生实现的不引入，引入的写清版本、许可证、用途和改动。
 
@@ -54,6 +54,17 @@ pip install -i https://pypi.tuna.tsinghua.edu.cn/simple imageio-ffmpeg funasr
 | Tab Out | 浏览器信息入口、轻量交互 | 未采用；入口是 Web 工作台 + 命令行 | 未做 |
 
 如果之后网络可用，按上面的映射逐个比对源码、补许可证清单即可，不需要推翻现有结构。
+
+## 选型候选库（未采用，供后续调整）
+
+[`docs/research/REFERENCE-LIBRARY.md`](docs/research/REFERENCE-LIBRARY.md) 维护一份候选池：
+47 个高星开源项目（视频/视觉/姿态/ASR/OCR/本地 VLM/记忆/图谱/检索/复习），
+每个带 ★、许可（代码与权重分开）、存储依赖、可替换弈识的哪个模块、以及**复核触发条件**。
+
+它的用途不是「要引入」，而是防止两件事：**重复造轮子**，以及**因为不知道有现成的而把架构做死**。
+当前明确不换的 7 个模块及理由、硬否决清单（AGPL/GPL/归档）都记在那份文档的第五、六节。
+
+数据快照：`docs/research/reference-repos.json`（2026-11-30，api.github.com）。
 
 ## 演示数据
 
