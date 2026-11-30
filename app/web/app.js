@@ -551,6 +551,7 @@
     if (!url) return;
     try {
       const d = await api('/api/tasks', { url });
+      if (d && d.ok === false) { toast(d.error || '读不到这条视频', true); return; }
       const info = d.info || {};
       const sel = $('#res-page');
       sel.innerHTML = (info.pages || []).map((p) =>
@@ -574,6 +575,7 @@
     btn.disabled = true; btn.textContent = '解析中';
     try {
       const d = await api('/api/resources', body);
+      if (d && d.ok === false) { toast(d.error || '解析失败', true); return; }
       toast(d.duplicate ? '这条已经在库里了' : '已开始拆解，约 30 秒');
       $('#res-url').value = '';
       await paintRes();

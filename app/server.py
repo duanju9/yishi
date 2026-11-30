@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -34,6 +35,25 @@ MIME = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
 
 def jbytes(obj) -> bytes:
     return json.dumps(obj, ensure_ascii=False).encode("utf-8")
+
+
+def _friendly(err: str) -> str:
+    """把 B 站接口的原始报错翻译成人能看懂的一句话。"""
+    table = {
+        "62002": "这个稿件不可见（可能已删除、被 UP 主设为私密，或者只在 App 内可见）",
+        "-404": "视频不存在，检查一下链接是不是复制全了",
+        "-403": "没有权限访问这个视频",
+        "62004": "稿件审核中，暂时看不了",
+        "62012": "这是仅 UP 主可见的稿件",
+    }
+    for code, text in table.items():
+        if code in err:
+            return text
+    if "没认出 BV 号" in err:
+        return "链接里没有 BV 号。支持 bilibili.com/video/BV...、av 号、b23.tv 短链；专栏、动态、直播链接不行。"
+    if "timed out" in err or "Timeout" in err or "URLError" in err:
+        return "连不上 B 站接口（网络超时）。稍等再试，或者检查代理。"
+    return err[:160]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -198,7 +218,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": True})
             return
         if path == "/api/tasks":
-            info = bili.view(body.get("url", ""))
+            try:
+                info = bili.view(body.get("url", ""))
+            except Exception as exc:
+                self.send_json({"ok": False, "error": _friendly(str(exc))})
+                return
             self.send_json({"ok": True, "info": info})
             return
         self.send_json({"error": "unknown endpoint"}, 404)
@@ -206,7 +230,19 @@ class Handler(BaseHTTPRequestHandler):
     # ---------------------------------------------------------- 新增资源
     def create_resource(self, body):
         url = (body.get("url") or "").strip()
-        info = bili.view(url)
+        store.log("intake", f"收到链接：{url[:120]}", {"url": url})
+        try:
+            info = bili.view(url)
+        except bili.BiliError as exc:
+            msg = _friendly(str(exc))
+            store.log("error", f"链接解析失败：{msg}", {"url": url})
+            self.send_json({"ok": False, "error": msg})
+            return
+        except Exception as exc:
+            msg = _friendly(f"{type(exc).__name__}: {exc}")
+            store.log("error", f"链接解析异常：{msg}", {"url": url})
+            self.send_json({"ok": False, "error": msg})
+            return
         page = int(body.get("page") or info.get("default_page") or 1)
         part = next((p for p in info["pages"] if p["page"] == page), info["pages"][0])
         seconds = float(body.get("seconds") or 420)
@@ -231,23 +267,35 @@ class Handler(BaseHTTPRequestHandler):
         if not url.startswith("http"):
             self.send_json({"error": "bad url"}, 400)
             return
+        candidates = [url]
         if "hdslb.com" in url and "@" not in url:
-            url = url + "@640w_0.8c.jpg"
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": engine.UA,
-                                                       "Referer": "https://www.bilibili.com/"})
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                body = resp.read()
-                ctype = resp.headers.get("Content-Type", "image/jpeg")
-        except Exception:
-            self.send_json({"error": "cover fetch failed"}, 502)
-            return
+            candidates = [url + "@640w_0.8c.jpg", url]
+        last = None
+        for u in candidates:
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": engine.UA,
+                                                         "Referer": "https://www.bilibili.com/"})
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    body = resp.read()
+                    ctype = resp.headers.get("Content-Type", "image/jpeg")
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            except Exception as exc:
+                last = exc
+        # 拉不到就回一个 1x1 透明图，别在日志里刷异常
+        px = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
         self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(px)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body)
+        self.wfile.write(px)
 
 
 def main():

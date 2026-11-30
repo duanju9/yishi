@@ -27,6 +27,29 @@ STREAM_HEADERS = {"User-Agent": UA, "Referer": "https://www.bilibili.com/"}
 BV_RE = re.compile(r"(BV[0-9A-Za-z]{10})")
 AV_RE = re.compile(r"(?:av|AV)(\d+)")
 
+# 手机端「分享」出来的是整段话：标题 + 短链。先把链接抠出来。
+URL_RE = re.compile(r"https?://[^\s\u4e00-\u9fa5，。！？、；：）】》」』]+")
+BARE_RE = re.compile(r"(?:^|\s)((?:b23\.tv|bili2233\.cn|bilibili\.com|m\.bilibili\.com)/[A-Za-z0-9_\-./?=&%]+)")
+SHORT_HOSTS = ("b23.tv", "bili2233.cn")
+
+
+def extract_url(text: str) -> str:
+    """从一段分享文本里抠出真正的链接。"""
+    text = (text or "").strip()
+    if not text:
+        return ""
+    m = URL_RE.search(text)
+    if m:
+        return m.group(0).rstrip("）)。，,、；;】」』\"'")
+    m = BARE_RE.search(text)
+    if m:
+        return "https://" + m.group(1).rstrip("）)。，,、；;】」』")
+    # 单个 BV 号也能用
+    m = BV_RE.search(text)
+    if m and len(text) <= 40:
+        return "https://www.bilibili.com/video/" + m.group(1)
+    return text
+
 
 class BiliError(Exception):
     pass
@@ -44,11 +67,11 @@ def _get(url: str, timeout: int = 15, raw: bool = False):
 
 
 def resolve(url: str) -> str:
-    """b23.tv 短链 → 长链。"""
+    """b23.tv / bili2233.cn 短链 → 长链。"""
     url = (url or "").strip()
-    if "b23.tv" in url or "bili2233" in url:
+    if any(h in url for h in SHORT_HOSTS):
         if not url.startswith("http"):
-            url = "https://" + url
+            url = "https://" + url.lstrip("/")
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=12) as resp:
@@ -59,7 +82,7 @@ def resolve(url: str) -> str:
 
 
 def parse_ids(url: str) -> tuple[str | None, str | None]:
-    url = resolve(url)
+    url = resolve(extract_url(url))
     m = BV_RE.search(url)
     bv = m.group(1) if m else None
     av = AV_RE.search(url)
