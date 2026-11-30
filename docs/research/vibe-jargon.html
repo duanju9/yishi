@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>三层标注：手段 → 效果 → 感受</title>
+<style>
+:root{--bg:#0b0d10;--card:#14181d;--line:#232a31;--ink:#e9eef3;--dim:#8b97a3;--acc:#6fe3c4;--warn:#f5b455;--blue:#8fb7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1140px;margin:0 auto;padding:26px 24px 50px}
+h1{font-size:21px;margin:0 0 6px}.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+h2{font-size:15px;margin:24px 0 10px;padding-left:9px;border-left:3px solid var(--acc)}
+.layers{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;gap:6px}
+.layer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:118px}
+.layer h3{margin:0 0 6px;font-size:14px}
+.layer .k{color:var(--dim);font-size:12.5px;line-height:1.7}
+.arrow{color:var(--acc);font-size:22px;text-align:center}
+.badge{display:inline-block;padding:0 7px;border-radius:99px;font-size:11px;border:1px solid var(--line);margin-left:6px;color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card .q{color:#c6d0da;font-size:13.5px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:70px 1fr;gap:10px;margin:6px 0;font-size:13px}
+.row .l{color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:500}
+.def{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.def div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.note{color:var(--dim);font-size:12.5px;margin-top:8px}
+</style></head><body><div class="wrap">
+<h1>三层标注：手段（六要素）→ 可观测效果 → 感受标签</h1>
+<div class="sub">vibe 不是输入标签，是输出的一层；没有中间的可观测效果，就不许写感受。</div>
+
+<div class="layers">
+ <div class="layer"><h3>① 手段 · 六要素</h3><div class="k">光色 · 光学 · 构图<br>视点 · 表现 · 时刻清晰<br><span style="color:#6fe3c4">可操作</span></div></div>
+ <div class="arrow">→</div>
+ <div class="layer"><h3>② 可观测效果</h3><div class="k">亮边 / 阴影过渡宽度<br>留白面积 / 头部高度差<br>拖影方向 / 虚化边界<br><span style="color:#8fb7ff">能在画面上量</span></div></div>
+ <div class="arrow">→</div>
+ <div class="layer"><h3>③ 感受标签（vibe）</h3><div class="k">松弛感 / 氛围感 / 通透<br>故事感 / 高级感 / 生活感<br><span style="color:#f5b455">开放、必须绑帧</span></div></div>
+</div>
+<div class="note">风格是跨层配方（胶片感 = 颗粒 + 低饱和 + 高光柔），不是第三层的同义词。</div>
+
+<h2>① 黑话 → 人话 → 判据（节选）</h2>
+<table id="jar"><tr><th>黑话</th><th>类别/要素</th><th>人话</th><th>可验证判据</th></tr></table>
+<div class="note" id="rej"></div>
+
+<h2>② 一个真实拆解：<span id="exv"></span></h2>
+<div class="card">
+  <div class="q" id="exs"></div>
+  <div class="row"><div class="l">人话</div><div id="exm"></div></div>
+  <div class="row"><div class="l">可观测</div><div id="exf"></div></div>
+  <div class="row"><div class="l">核</div><div id="exc"></div></div>
+  <div class="row"><div class="l">验证</div><div id="ext"></div></div>
+</div>
+
+<h2>③ 四条防线</h2>
+<div class="def">
+ <div>无画面证据 → <b>pending</b></div>
+ <div>技术特征不得直接推出情绪</div>
+ <div>三元组不同必须拆，不许整齐</div>
+ <div>风格名不得充当动作</div>
+</div>
+<div class="note" id="stat"></div>
+</div>
+<script>
+const D={"ok": 15, "total": 16, "terms": [{"term": "逆光", "category": "手段", "element": "光色", "plain": "光源在主体背后照过来", "check": "主体边缘出现亮边，背景明显比主体亮"}, {"term": "柔光", "category": "手段", "element": "光色", "plain": "大面积散射光，阴影边缘化开", "check": "阴影边界过渡宽度 ≥ 主体宽度的 1/10"}, {"term": "硬光", "category": "手段", "element": "光色", "plain": "点状直射光，阴影硬", "check": "阴影边缘锐利、明暗交界线可辨"}, {"term": "补光", "category": "手段", "element": "光色", "plain": "在暗面再加一盏光", "check": "暗部细节可见，且亮度高于无补光对照"}, {"term": "轮廓光", "category": "效果", "element": "光色", "plain": "把人物外缘勾出来", "check": "主体外缘亮度高于同位置背景"}, {"term": "眼神光", "category": "效果", "element": "光色", "plain": "眼睛里有一点反光", "check": "虹膜区域可见 1–2 个小亮点"}, {"term": "高调", "category": "效果", "element": "光色", "plain": "整体偏亮，亮部占大头", "check": "直方图亮部集中，暗部占比 <10%"}, {"term": "低调", "category": "效果", "element": "光色", "plain": "整体偏暗，暗部占大头", "check": "直方图暗部集中，高光仅占小面积"}, {"term": "浅景深", "category": "效果", "element": "光学", "plain": "清楚的范围很窄", "check": "主体前后 1/3 处已明显虚化"}, {"term": "焦外", "category": "效果", "element": "光学", "plain": "失焦区域的样子", "check": "点光源在失焦区呈光斑而非硬边"}], "rejected": [{"term": "糖水片", "why": "纯贬义风格标签，没有可验证判据，收进来会变成审美评判"}, {"term": "氛围感", "why": "不是黑话，是感受词；按三层模型只能进 vibe 层，且必须绑参考帧"}, {"term": "高级感", "why": "同上，感受标签；要落到低饱和/留白/克制等可观测特征才可用"}], "ex": {"s": "抱枕靠近自己可让坐姿更自然放松", "vibe": "松弛感", "meaning": "抱枕贴近身体后，肩臂有支撑、坐姿不僵", "features": ["抱枕贴住腹部或胸口", "手臂环抱或搭在枕上", "肩线下沉、头略偏"], "cores": [{"action": "把抱枕抱到胸前", "effect": "手臂有落点、肩放松", "condition": "坐姿拍摄、枕可移动"}, {"action": "让枕贴住腹部", "effect": "上身不再挺直僵硬", "condition": "镜头在正面或侧前方"}], "test": {"variable": "抱枕与身体的距离", "control": "同一机位同一坐姿，先拍枕放腿侧再拍枕贴胸", "criterion": "贴胸那张肩线更低、手臂有支撑点"}}};
+document.getElementById('jar').innerHTML += D.terms.map(t=>`<tr><td>${t.term}</td><td>${t.category}/${t.element}</td><td>${t.plain}</td><td>${t.check}</td></tr>`).join('');
+document.getElementById('rej').textContent='拒收：'+D.rejected.map(r=>r.term+'（'+r.why+'）').join('；');
+document.getElementById('exv').textContent=D.ex.vibe||'';
+document.getElementById('exs').textContent='原话：'+D.ex.s;
+document.getElementById('exm').textContent=D.ex.meaning||'';
+document.getElementById('exf').textContent=(D.ex.features||[]).join(' / ');
+document.getElementById('exc').textContent=(D.ex.cores||[]).map(c=>`${c.action} → ${c.effect}`).join('；');
+const t=D.ex.test||{};
+document.getElementById('ext').textContent=`改「${t.variable||''}」，对照「${t.control||''}」，判定：${t.criterion||''}`;
+document.getElementById('stat').textContent=`实测：含 vibe 词的摄影 claim ${D.total} 条，按五步拆解通过 ${D.ok} 条（程序校验：特征≥2 且无感受词、核≥2 三条齐全、有单变量判据）。`;
+</script></body></html>
