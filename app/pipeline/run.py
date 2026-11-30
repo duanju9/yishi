@@ -132,8 +132,11 @@ def _run(rid: str, max_seconds: float) -> None:
     picked: dict[int, list[dict]] = {}
     try:
         from . import vision
-        vplan = vision.plan(clip, [{"title": c.get("title"), "start": c.get("start", 0.0),
-                                    "end": c.get("end", dur)} for c in chs], budget=2)
+        vp = vision.probe(clip)
+        # 章节边界先对到镜头切点，再挑帧——否则每章第一帧可能还停在上一个画面
+        chs = chap.snap(chs, [c["t"] for c in vp["cuts"]])
+        vplan = vision.plan_with(vp, [{"title": c.get("title"), "start": c.get("start", 0.0),
+                                       "end": c.get("end", dur)} for c in chs], budget=2)
         clip_cuts = [f["t"] for ch in vplan["chapters"] for f in ch["frames"]]
         for i, ch in enumerate(vplan["chapters"]):
             picked[i] = ch["frames"]

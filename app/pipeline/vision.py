@@ -165,7 +165,11 @@ def keyframes(pb: dict, start: float, end: float, budget: int = BUDGET) -> list[
 
 def plan(path: str, chapters: list[dict], budget: int = BUDGET) -> dict:
     """整片规划：量测一次，给每章挑帧，并统计「省了多少」。"""
-    pb = probe(path)
+    return plan_with(probe(path), chapters, budget)
+
+
+def plan_with(pb: dict, chapters: list[dict], budget: int = BUDGET) -> dict:
+    """用已有量测结果做规划（章节对齐后可以复用，不必重跑 ffmpeg）。"""
     total = max(1, int(pb["duration"]))
     # 均匀抽帧（传统做法）每 2 秒一张
     uniform = max(1, total // 2)

@@ -111,3 +111,40 @@ def _clip(s: str, n: int = 20) -> str:
 def _summary(cues: list[dict], n: int = 96) -> str:
     blob = "".join(c["text"] for c in cues[:2]).strip()
     return blob if len(blob) <= n else blob[:n - 1] + "…"
+
+
+def snap(chapters: list[dict], cuts: list[float], window: float = 1.8,
+         min_len: float = 9.0) -> list[dict]:
+    """把章节边界对到镜头切点上。
+
+    语音停顿给出的边界只是「他开始说话」，画面可能还停在上一镜；
+    对到最近的切点之后，章节的第一帧才是真正的画面起点。
+    顺带合并过短的章节，避免出现 5 秒的碎片章。
+    """
+    if not chapters or not cuts:
+        return chapters
+
+    out = [dict(ch) for ch in chapters]
+    for i in range(1, len(out)):
+        start = out[i]["start"]
+        near = [c for c in cuts if abs(c - start) <= window]
+        if near:
+            target = min(near, key=lambda c: abs(c - start))
+            # 只往后挪一点点，别把上一章吃掉
+            if out[i - 1]["end"] <= target < out[i].get("end", 1e9):
+                out[i]["start"] = target
+                out[i - 1]["end"] = target
+
+    merged: list[dict] = []
+    for ch in out:
+        if merged and (ch["end"] - ch["start"]) < min_len:
+            prev = merged[-1]
+            prev["end"] = ch["end"]
+            prev["cues"] = (prev.get("cues") or []) + (ch.get("cues") or [])
+            continue
+        merged.append(ch)
+    if len(merged) >= 2 and (merged[-1]["end"] - merged[-1]["start"]) < min_len:
+        last = merged.pop()
+        merged[-1]["end"] = last["end"]
+        merged[-1]["cues"] = (merged[-1].get("cues") or []) + (last.get("cues") or [])
+    return merged
