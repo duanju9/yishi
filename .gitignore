@@ -30,3 +30,6 @@ debug.log
 *.onnx
 data/cache/
 data/*.tmp
+
+# 基准测试产物，不入库
+bench_*.db

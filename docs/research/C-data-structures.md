@@ -14,13 +14,13 @@
 
 - **主检索用 SQLite FTS5 的 BM25，索引到 claim 级，不是 node 级。** 现在 `engine.Index` 索引的是 node（`app/engine.py:274-340`），claim 只是 node 文本的一部分；一条 claim 所在的 node 打分低，它就永远出不来。1 万条 claim 的正确粒度是：一行 claim 一个 FTS 文档，node 只作为过滤/加权字段。
 - **中文先切字符 bigram，再用 FTS5 的 `unicode61`。** 不要直接用 `unicode61` 吃整句中文（它不会分词），也不要用 `trigram` 接 2 字查询（trigram 需要 ≥3 字符，2 字 query 会直接空）。把 `"拍人像要用大光圈"` 写成 `"拍人 人像 像要 要用 用大 大光 光圈"` 再入 FTS，查询侧用同一个函数切。现有的 `engine.bigrams()`（`app/engine.py:98`）和 `run._grams()`（`app/pipeline/run.py:307`）已经是这个思路，抽成一个 `app/retrieval.py:fts_tokens()` 供写入/查询共用，避免两套切法漂移。
-- **BM25 只取 top 50，再用现有逻辑重排。** FTS5 的 `bm25()` 返回负值、越小越相关，`k1=1.2 / b=0.75` 是硬编码的；用 `ORDER BY rank` 比 `ORDER BY bm25(fts)` 更快，尤其带 `LIMIT` 时（SQLite FTS5 文档 5.2 节）。取回 top 50 后，把现有的 `concept_adjust()`、trigger 命中、枝级门控、`mastery/quality` 先验按原样叠上去；这些是业务判断，不该塞进 SQL。
+- **BM25 只取 top 50，再用现有逻辑重排。** FTS5 的 `bm25()` 返回负值、越小越相关，`k1=1.2 / b=0.75` 是硬编码的；用 `ORDER BY rank` 比 `ORDER BY bm25(fts)` 更快，尤其带 `LIMIT` 时（SQLite FTS5 文档 5.2 节）。取回 top 50 后，join 回 `knowledge.node_id` 和 node 元数据，把现有的 `concept_adjust()`、trigger 命中、枝级门控、`mastery/quality` 先验按原样叠上去；这些是业务判断，不该塞进 SQL。
 - **图遍历只做「扩展」，不做「召回」。** 从 BM25 top 10 出发，沿 `relations` 走 1 跳，只取 `prereq / complement / conflict` 三类边，用来补前置和展示冲突；不要让图遍历直接决定排序。1 万 claim 的图很小，SQLite 递归 CTE 足够。
-- **向量暂缓，但不是因为「1 万条跑不动」。** 用 numpy 暴力扫 10k×1024 维 float32 只要约 4 ms、矩阵约 41 MB；真正缺的是中文 embedding 模型（体积、离线分发、许可证、冷启动），不是向量数据库。等 50–100 条场景 query 的评测显示 BM25 召回明显不够，再考虑 embedding；即便上，也用「SQLite BLOB + numpy 暴力扫」，不要上向量库。
+- **向量暂缓，但不是因为「1 万条跑不动」。** 用 numpy 暴力扫 10k×1024 维 float32 只要约 4 ms、矩阵约 41 MB；真正缺的是中文 embedding 模型（体积、离线分发、许可证、冷启动），不是向量数据库。等 50–100 条场景 query 的评测显示 BM25 召回明显不够，再考虑 embedding；即便上，也用「SQLite BLOB + numpy 暴力扫」，不要上向量库。BEIR 的结论也支持这个顺序：BM25 是稳健基线，重排/晚交互平均最好但计算代价高，dense 在跨域上常掉点（[BEIR](https://arxiv.org/abs/2104.08663)）。
 
 **代价**
 
-本机合成 10k claim 实测（Python 3.12.14 / SQLite 3.53.1，仅用于方案比较，不是生产 SLA）：
+本机合成 10k claim 实测（Python 3.12.14 / SQLite 3.53.1，仅用于方案比较，不是生产 SLA；FTS5 的 0.39 ms 是内存库 30 次查询平均，落盘/真实 query 会略慢，但量级不变）：
 
 | 方案 | 建索引 | 单 query | 存储 | 依赖 |
 |---|---:|---:|---:|---|
@@ -28,13 +28,14 @@
 | 现在的 `engine.Index`（10k node / 10k claim） | 234 ms | 188 ms | 随 JSON 膨胀 | 纯标准库 |
 | FTS5 BM25（10k claim，bigram 预切） | 386 ms（一次性灌入） | **0.39 ms** | **3.6 MB** | 标准库 `sqlite3` |
 | 向量暴力扫（10k×1024） | 不建索引 | 4 ms | 41 MB | 需要 embedding 模型 |
+| 混合（BM25 + 向量） | 需 embedding，未测 | 4 ms+ | 41 MB+ | 需要 embedding 模型 |
 | 递归 CTE 2 跳（10k 节点/30k 边） | — | 0.05 ms | 随边数 | 标准库 `sqlite3` |
 
 FTS5 把单次查询从「百毫秒级」压到「亚毫秒级」，大约 300–500 倍；代价是 1.5–2.5 人日的 schema/迁移/测试，而不是新依赖。注意：现在 `engine.recall()` 每次请求都 `Index(state)` 重建，所以上表的 190 ms 建索引也是每次查询的真实成本；即使只加缓存，145 ms 的全量打分仍在。另外，当前真实库只有 **41 个 node / 164 条 move / 95 条 knowledge**；1 万 claim 约是现在的 60 倍，不能靠现状的 JSON 结构外推。
 
 **落地改动点**
 
-- `app/store.py:38` 的 `knowledge` 表就是现成的 claim 主表：补 `cid/status/valid_from/valid_to/last_verified_at/freshness/ttl_days/superseded_by` 等列，新增 `claim_sources`（把 `sources` JSON 拆成行）和 `claim_fts`；**不要再建第三张 `claims` 表**，否则 `state.moves`、`knowledge`、`claims` 会变成三套真相。
+- `app/store.py:38` 扩展 `knowledge`（claim 主表）：补 `cid/status/valid_from/valid_to/last_verified_at/freshness/ttl_days/superseded_by/superseded_at` 等列，新增 `claim_sources`（把 `sources` JSON 拆成行）和 `claim_fts`；**不要再建第三张 `claims` 表**，否则 `state.moves`、`knowledge`、`claims` 会变成三套真相。
 - `claim_fts` 用独立 FTS5 表（`statement, keywords, title, branch, claim_id UNINDEXED`），不接 external content；1 万条多存一份约 3.6 MB，换掉 external content 的删除/更新坑是值得的。`claim_fts.rowid` 与 `knowledge.rowid` 对齐，查询 join 回 `knowledge.id`。
 - `app/pipeline/run.py:507` 的 `graft()`：不再把 claim 只写进 `node["moves"]`，而是 `store.add_knowledge()` + `claim_sources` + `claim_fts` 同步；`moves` 退化为兼容视图或缓存，不再作为真相。
 - `app/engine.py:274` 的 `Index`：保留为 FTS5 不可用时的 fallback；`app/engine.py:392` 的 `recall()` 改成「FTS top 50 → 现有重排 → 现有 steps 组装」。
@@ -49,10 +50,13 @@ ALTER TABLE knowledge ADD COLUMN cid TEXT;                 -- 跨视频稳定 id
 ALTER TABLE knowledge ADD COLUMN status TEXT DEFAULT 'ok'; -- ok|conflict|needs_review|superseded
 ALTER TABLE knowledge ADD COLUMN valid_from TEXT;
 ALTER TABLE knowledge ADD COLUMN valid_to TEXT;
+ALTER TABLE knowledge ADD COLUMN recorded_at TEXT;
 ALTER TABLE knowledge ADD COLUMN last_verified_at TEXT;
 ALTER TABLE knowledge ADD COLUMN freshness TEXT DEFAULT 'evergreen'; -- evergreen|volatile|dated
 ALTER TABLE knowledge ADD COLUMN ttl_days INTEGER;
 ALTER TABLE knowledge ADD COLUMN superseded_by TEXT;
+ALTER TABLE knowledge ADD COLUMN superseded_at TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_k_cid ON knowledge(cid);
 
 CREATE TABLE IF NOT EXISTS claim_sources(
   id INTEGER PRIMARY KEY, claim_id TEXT, up TEXT, url TEXT, t REAL, q REAL,
@@ -156,9 +160,9 @@ CREATE VIRTUAL TABLE IF NOT EXISTS claim_fts USING fts5(
   SELECT * FROM knowledge
   WHERE (valid_from IS NULL OR valid_from <= :asof)
     AND (valid_to   IS NULL OR valid_to   >  :asof)
-    AND status <> 'superseded';
+    AND COALESCE(status, 'ok') <> 'superseded';
   ```
-  历史回看是「只读视图」，不改变当前库；不要把旧 claim 删掉。
+  历史回看是「只读视图」，不改变当前库；不要把旧 claim 删掉。如果要回答「我们在 2023 年时相信什么」，再加一条 `recorded_at <= :known_asof`——世界时间（valid_*）和系统时间（recorded_at）是两个 as-of，不要混。
 
 **代价**
 
@@ -167,9 +171,9 @@ CREATE VIRTUAL TABLE IF NOT EXISTS claim_fts USING fts5(
 
 **落地改动点**
 
-- `app/store.py:38` 的 `knowledge` 表：加 `valid_from/valid_to/recorded_at/last_verified_at/freshness/ttl_days/superseded_by/status` 列；`app/store.py:46` 的 `relations` 加 `confidence/method`。
+- `app/store.py:38` 的 `knowledge` 表：加 `valid_from/valid_to/recorded_at/last_verified_at/freshness/ttl_days/superseded_by/superseded_at/status` 列；`app/store.py:46` 的 `relations` 加 `confidence/method/status`。
 - `app/engine.py:392` `recall()`：默认过滤 `valid_to`，把 `stale` 作为返回字段和降权因子；`app/engine.py:1076` `health()` 增加「过期/待确认」计数。
-- `app/pipeline/run.py:507` `graft()`：新 claim 写 `valid_from = 来源发布时间`（拿不到就 `recorded_at`）；冲突时只写 relation，不自动改旧 `valid_to`。
+- `app/pipeline/run.py:507` `graft()`：新 claim 写 `valid_from = 来源发布时间`（近似；拿不到就 `recorded_at`）；冲突时只写 relation，不自动改旧 `valid_to`。
 - `app/server.py:223` `/api/recall`：加可选 `asof`；`app/web/app.js` 加「按 2023 年看」开关。接口变更先补 spec。
 - 新增 `tests/test_temporal.py`：as-of 2023 能查到旧 claim、当前查不到已 supersede 的旧 claim、`stale` 只降权不隐藏、`valid_to=NULL` 不被误判过期。
 
@@ -179,25 +183,25 @@ CREATE VIRTUAL TABLE IF NOT EXISTS claim_fts USING fts5(
 
 - **现在别换算法，先换「记录粒度」。** 现有 `REVIEW_SCHEDULE`（`app/engine.py:891`）是固定档位：practical `[1,3,7,15,30]`、curiosity `[7,30,90]`，反馈只有「记得/忘了」二值（`review()`，`:948`）。这套东西简单、可测，但信息量不足以支撑任何自适应算法。先做三件事：
   1. 每次复习写一条 `claim_reviews`：`reviewed_at, grade, elapsed_days, scheduled_days, stability, difficulty`；
-  2. UI 从二值改成三档 `again / hard / good`（不需要 Easy；三档足够，用户负担小）；
+  2. UI 从二值改成三档 `again / hard / good`（映射 FSRS 的 1/2/3；不提供 Easy，避免用户为了省事全点 Easy；三档足够，用户负担小）；
   3. 到期清单加每日上限（建议 20 条），否则 1 万 claim 会把人淹没。
 - **有 300–500 条复习日志后，再上 FSRS，调度单位是 node（知识单元组），不是单条 claim。** 理由：
   - 1 万条 claim 如果每条一张卡，按平均间隔 30 天粗算就是 **300+ 次/天**；即使平均 100 天也有 100 次/天，个人产品不可能承受。按 node 聚合（现在约 4 条 claim/node，2,500 个 node）是 25–80 次/天，再加每日上限才可用。
   - 复习应该以「场景 → 一组动作」出现，而不是「这句话对不对」；node 级调度才能带场景和前置。
   - 现有 `commitment` 本来就挂在 node 上（`set_commitment()`，`:905`），保持 `/api/commitment`、`/api/review` 的语义不变，改动面最小。
-- **FSRS 比 SM-2 适合「知识单元」，但不是因为它更准，而是因为它把「难度」和「稳定性」分开了。** SM-2 只有一个 per-card EF（0–5 评分，`pypi sm-2` 的接口就是 0–5），假设每张卡难度固定、复习间隔按 EF 线性增长；FSRS 用 D/S/R 三个量，成功回忆会提高稳定性、难度高的材料增长更慢，并且有 `desired_retention`（默认 0.9）。对「这条 claim 很难但我已经稳了」和「这条很简单但很容易忘」这两种情况，SM-2 表达不了，FSRS 可以。
+- **FSRS 比 SM-2 适合「知识单元」，但不是因为它更准，而是因为它把「难度」和「稳定性」分开了。** SM-2 只有一个 per-card EF（0–5 评分，[sm-2](https://github.com/open-spaced-repetition/sm-2) 的接口就是 0–5），假设每张卡难度固定、复习间隔按 EF 线性增长；FSRS 用 D/S/R 三个量，成功回忆会提高稳定性、难度高的材料增长更慢，并且有 `desired_retention`（默认 0.9）。对「这条 claim 很难但我已经稳了」和「这条很简单但很容易忘」这两种情况，SM-2 表达不了，FSRS 可以。
 - **但 FSRS 的收益在冷启动阶段很小。** FSRS 官方 benchmark 里，默认参数（FSRS-7）log loss 0.3620，按用户优化后（FSRS-6）0.3460（10k 用户、3.5 亿次复习；[srs-benchmark](https://github.com/open-spaced-repetition/fsrs-benchmark)）；两者相差约 0.016，且还是不同版本，足以说明「没有足够个人日志时，优化参数的收益有限」。Anki 官方只说「同留存下复习次数更少」，没有给具体百分比；不要拿二手数字当硬指标（[Anki FAQ](https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm)）。
 - **不要用 SM-2 作为目标方案。** 0–5 评分对用户太重；EF 会把「难」和「易忘」混成一个因子；而且我们已经有 node 级 `mastery` 语义，再引入一套 EF 会制造第二套真相。
 
 **代价**
 
 - 先做日志 + 三档 + 每日上限：约 1 人日（schema 0.5 + engine/UI 0.5）。
-- 之后 FSRS：约 1.5 人日（移植 21 参数公式或引入 `py-fsrs`，MIT；接入 node 调度 + 测试）。
+- 之后 FSRS：约 1.5 人日（移植 FSRS-6 的 21 参数公式或引入 `py-fsrs`，MIT；FSRS-7 是 34 参数，先别追新；接入 node 调度 + 测试）。FSRS 公式是公开的，标准库能实现（约 80–120 行），所以 `py-fsrs` 不是必须；引入它只是为了少写公式/少踩数值坑，需先按 AGENTS 跑 `gate.py oss`。
 - 风险：FSRS 默认参数不是为「知识单元」调的；先用默认值跑 8 周，和固定档位做 A/B（同留存率下比较复习次数/到期完成率），不要一上来做参数优化。另一个风险是「复习变成刷卡片」；必须保留场景提示，否则算法越准，学习越浅。
 
 **落地改动点**
 
-- `app/store.py:19`：新增 `claim_reviews(id, claim_id, node_id, reviewed_at, grade, elapsed_days, scheduled_days, stability, difficulty, retrievability)`；`node` 上存 FSRS 状态（`stability/difficulty/due/reps/lapses`）。
+- `app/store.py:38`：新增 `claim_reviews(id, claim_id, node_id, reviewed_at, grade, elapsed_days, scheduled_days, stability, difficulty, retrievability)`；`node` 上存 FSRS 状态（`stability/difficulty/due/reps/lapses`）。
 - `app/engine.py:891` `REVIEW_SCHEDULE`、`:905` `set_commitment`、`:948` `review`、`:998` `due_reminders`：保留接口，内部换成「读 node 的 FSRS 状态 → 算下次 due」；`mastery` 继续作为展示/检索先验，不再作为唯一调度状态。
 - `app/server.py:242` `/api/commitment`、`:251` `/api/review`：请求体加 `grade`（again/hard/good），响应保持 `{ok,node,msg}` 兼容；按 AGENTS 先写 spec。
 - `tests/test_engine.py:95-123` 现有复习测试要保留；新增 `tests/test_review_fsrs.py`：三档单调、again 后 due 不晚于 hard、每日上限、node 级调度不被 claim 数放大。
@@ -253,7 +257,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS claim_fts USING fts5(
 
 1. **向量库（Chroma/LanceDB/FAISS server 等）。** 1 万条 claim 的向量矩阵 10k×1024 float32 只有 41 MB，numpy 暴力扫 4 ms；引入一个向量库要多一个进程、备份、版本、故障面，收益是 0。真正缺的是 embedding 模型，不是库。
 2. **图数据库（Neo4j 等）。** 1 万节点/3 万边的 2 跳递归 CTE 只要 0.05 ms；图数据库解决的是亿级边/复杂图算法，不是我们的规模。`relations` 表 + 递归 CTE 足够。
-3. **现在就上 embedding 模型。** `sentence-transformers`/BGE 不在 `deps.allow.json`，模型体积、离线分发、许可证、冷启动都要处理；在 50–100 条中文 query 的评测证明 BM25 召回不够之前，这是用工程复杂度换不确定收益。如果将来要上，先跑 `python tools/gate.py oss UKPLab/sentence-transformers --purpose "中文 claim 语义召回"`，再写 spec。
+3. **现在就上 embedding 模型。** `sentence-transformers`/BGE 不在 `deps.allow.json`，模型体积、离线分发、许可证、冷启动都要处理；标准库没有神经网络推理，`numpy` 也不带模型，这是唯一真正需要新依赖的路线。在 50–100 条中文 query 的评测证明 BM25 召回不够之前，这是用工程复杂度换不确定收益。如果将来要上，先跑 `python tools/gate.py oss UKPLab/sentence-transformers --purpose "中文 claim 语义召回"`，再写 spec。
 4. **全量两两 LLM 冲突扫描。** 1 万条两两是 5,000 万对，约 625 万次调用、$3,000–5,000，且延迟不可接受；正确做法是「同枝 + 槽位/稀有词候选 + top1/top3」，把模型调用压到千级。
 5. **每条 claim 一张 FSRS 卡。** 1 万张卡按平均 30 天间隔就是 300+ 次/天；个人用户不可能完成。调度单位必须是 node/知识单元组，claim 只是组内条目。
 6. **把 1 万条 claim 继续塞在 `state.json` 的 `nodes[].moves` 里。** 合成 10k 约 2.5 MB，`json.dumps/loads` 各 22/23 ms；真实带来源会更大，而且每次 `save_state()` 重写整棵树，并发请求会丢更新，`moves` 12 条上限还会静默丢 claim。claim 必须是表，不是大 JSON 里的数组。
@@ -311,7 +315,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS claim_fts USING fts5(
 
 **做什么（带文件指向）**
 
-- `app/store.py:38` `knowledge` 加 `valid_from/valid_to/recorded_at/last_verified_at/freshness/ttl_days/superseded_by/status`；`app/store.py:46` `relations` 加 `confidence/method`；新增 `claim_reviews`、`claim_events`。
+- `app/store.py:38` `knowledge` 加 `valid_from/valid_to/recorded_at/last_verified_at/freshness/ttl_days/superseded_by/superseded_at/status`；`app/store.py:46` `relations` 加 `confidence/method/status`；新增 `claim_reviews`、`claim_events`。
 - `app/engine.py:392` `recall` 默认过滤 `valid_to`、返回 `stale` 并降权；`app/engine.py:834` `mark_use` 写 `claim_events`；`app/engine.py:905` `set_commitment` 写 `agree` 事件；`app/engine.py:948` `review` 写 `claim_reviews` + 三档；`app/engine.py:866` `decay` 扩展为 `promote_and_decay`。
 - `app/server.py:223` `/api/recall` 加可选 `asof`；`app/server.py:251` `/api/review` 加 `grade`；`app/web/app.js` 加「按年份看 / 已过时」标记。接口语义变更先写 spec。
 - 新增 `tests/test_temporal.py`、`tests/test_promotion.py`、`tests/test_review_fsrs.py`（FSRS 可后补）。
