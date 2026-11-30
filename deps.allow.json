@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "policy": "见 AGENTS.md 第二节。新增包必须先改这里，并在 spec 的「依赖」段写理由。",
+    "updated": "2026-11-30"
+  },
+  "packages": {
+    "PIL": {
+      "pkg": "Pillow",
+      "why": "分镜图与联系表拼图，只用到 Image / ImageDraw",
+      "license": "MIT-CMU",
+      "since": "v0.5"
+    },
+    "funasr": {
+      "pkg": "funasr",
+      "why": "本地中文 ASR（SenseVoiceSmall），替代云端接口，断网可用",
+      "license": "MIT",
+      "since": "v0.3"
+    },
+    "imageio_ffmpeg": {
+      "pkg": "imageio-ffmpeg",
+      "why": "自带 ffmpeg 二进制，用户机器不需要预装 ffmpeg",
+      "license": "BSD-2-Clause",
+      "since": "v0.2"
+    },
+    "numpy": {
+      "pkg": "numpy",
+      "why": "funasr 的运行时依赖；项目内只做张量传参，不写业务逻辑",
+      "license": "BSD-3-Clause",
+      "since": "v0.3"
+    },
+    "modelscope": {
+      "pkg": "modelscope",
+      "why": "从 ModelScope 拉取 SenseVoice 模型权重（HuggingFace 在目标网络不可达），只用于 tools/setup_models.py",
+      "license": "Apache-2.0",
+      "since": "v0.3"
+    }
+  }
+}

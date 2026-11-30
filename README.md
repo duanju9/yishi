@@ -139,6 +139,18 @@ claim          「窗边侧光 45° 时脸部过渡最长」—— 一条可以�
 
 完整定义见 [docs/DESIGN.md](docs/DESIGN.md)；已知缺口见 [issues](https://github.com/duanju9/yishi/issues)。
 
+## 开发闸门
+
+改动必须过四道门（规则见 [AGENTS.md](AGENTS.md)）：
+
+```bash
+python tools/gate.py deps          # 依赖白名单
+python tools/gate.py spec <slug>   # spec 完整性
+python -m pytest tests -q          # 测试
+python tools/gate.py oss <repo>    # 选型打分（新增依赖时）
+```
+
+自审报告：[docs/AUDIT.md](docs/AUDIT.md)（七条违反五条，含两次重复造轮子）
 ## 想参与
 
 **在线预览**：https://duanju9.github.io/yishi/

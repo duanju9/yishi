@@ -121,7 +121,7 @@ def snap(chapters: list[dict], cuts: list[float], window: float = 1.8,
     对到最近的切点之后，章节的第一帧才是真正的画面起点。
     顺带合并过短的章节，避免出现 5 秒的碎片章。
     """
-    if not chapters or not cuts:
+    if not chapters:
         return chapters
 
     out = [dict(ch) for ch in chapters]
