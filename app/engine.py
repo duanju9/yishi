@@ -283,6 +283,9 @@ class Index:
                 " ".join(n.get("triggers") or []) * 2,
                 n.get("essence", ""),
                 " ".join(m.get("t", "") for m in n.get("moves") or []),
+                # 内核与可迁移场景也进索引：这让「跨领域提问」能命中
+                n.get("core", "") * 3,
+                " ".join(n.get("transfers") or []) * 2,
                 branch_name(state, n.get("branch")),
             ])
             grams = [g for g in bigrams(text) if g not in STOP]

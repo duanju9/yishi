@@ -79,6 +79,34 @@ def _json(text: str) -> dict:
         raise
 
 
+TRANSFER_SYS = (
+    "你在判断一条知识的『可迁移性』。给它一个主题和它的若干陈述，回答三件事：\n"
+    "- surface：这个内容表面上属于什么领域（比如「职场值班」），不超过 8 字\n"
+    "- core：它真正在教的能力内核是什么（比如「紧急通知的分级触达与确认闭环」），不超过 18 字\n"
+    "- transfers：这个内核可以迁移到哪 3 个完全不同的场景，每个不超过 12 字\n"
+    "关键：表面领域不同但内核相同的，才是真正可迁移的。不要重复表面领域本身。\n"
+    "只输出 JSON。"
+)
+
+
+def transfer(title: str, overview: str, claims: list[str]) -> dict:
+    """表层领域 / 内核能力 / 可迁移场景。"""
+    body = (f"主题：{title}\n概述：{overview}\n陈述：\n"
+            + "\n".join(f"- {c}" for c in claims[:6]))
+    try:
+        data = _json(chat([{"role": "system", "content": TRANSFER_SYS},
+                           {"role": "user", "content": body
+                            + '\n\n严格输出：{"surface":"","core":"","transfers":["","",""]}'}],
+                          json_mode=True, max_tokens=400, temperature=0.3))
+    except Exception:
+        return {}
+    return {
+        "surface": (data.get("surface") or "").strip()[:12],
+        "core": (data.get("core") or "").strip()[:24],
+        "transfers": [t.strip()[:16] for t in (data.get("transfers") or []) if t][:3],
+    }
+
+
 CONFLICT_SYS = (
     "你是知识冲突扫描器。给你两组陈述：N 是刚从一支新视频里抽出来的，O 是用户已有的知识。\n"
     "只找真正的矛盾：同一件事，但做法、结论或数值互相排斥，照做会得到不同结果。\n"

@@ -140,6 +140,11 @@
         <div><span>来源</span><b>${(n.sources || []).length}</b></div>
       </div>
       <div style="font-size:11px;color:var(--faint);letter-spacing:.06em">${esc(layerName)}</div>
+      ${n.core ? `<div class="dw-core">
+        <div class="dc-row"><b>表层</b><span>${esc(n.surface || '')}</span></div>
+        <div class="dc-row"><b>内核</b><span class="hl">${esc(n.core)}</span></div>
+        ${(n.transfers || []).length ? `<div class="dc-row"><b>可迁移</b><span>${n.transfers.map((t) => `<i>${esc(t)}</i>`).join('')}</span></div>` : ''}
+      </div>` : ''}
       <div class="dw-sec-h">可以照着做的</div>
       ${(n.moves || []).map((m) => `<div class="dw-move${m.status === 'conflict' ? ' conflicted' : ''}">${esc(m.t)}${m.why ? `<em>${esc(m.why)}</em>` : ''}${(m.support || 0) > 1 ? `<span class="dw-supp">${m.support} 个来源说同一件事</span>` : ''}</div>`).join('')}
       ${(n.conflicts || []).length ? `<div class="dw-sec-h" style="color:#f5b455">两种说法 · 你来定</div>
