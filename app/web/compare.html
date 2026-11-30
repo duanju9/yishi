@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -110,7 +110,30 @@
   .own-weak{margin-top:16px;border:1px solid rgba(255,143,163,.25);border-radius:14px;padding:20px 22px;background:rgba(255,143,163,.045)}
   .own-weak p{margin:0 0 10px;font-size:12.5px;color:var(--dim);line-height:1.85}
   .own-weak b{color:var(--txt);font-weight:550}
+  /* 生态地图 */
+  .eco{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .eco-row{display:grid;grid-template-columns:230px 52px 1fr;gap:12px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px;align-items:baseline}
+  .eco-row:last-child{border-bottom:0}
+  .eco-head{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);background:rgba(255,255,255,.03)}
+  .eco-row a{color:var(--txt);text-decoration:none;border-bottom:1px solid var(--line)}
+  .eco-row a:hover{color:var(--jade);border-color:var(--jade)}
+  .eco-row span:nth-child(2){font-family:ui-monospace,monospace;color:var(--faint);font-size:11px}
+  .eco-row span:nth-child(3){color:var(--dim);line-height:1.6}
+  .eco-row b{color:var(--txt);font-weight:550}
+  .eco-note{margin-top:14px;font-size:11.5px;color:var(--dim);line-height:1.8;border-left:2px solid var(--line);padding-left:14px}
+  .gap2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+  .g2-col{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:rgba(255,255,255,.02)}
+  .g2-col h4{margin:0 0 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:500}
+  .g2-col ul{margin:0;padding:0;list-style:none}
+  .g2-col li{font-size:12px;color:var(--dim);line-height:1.7;padding:7px 0 7px 14px;position:relative;border-bottom:1px solid rgba(255,255,255,.04)}
+  .g2-col li:last-child{border-bottom:0}
+  .g2-col li::before{content:"·";position:absolute;left:0;color:var(--faint)}
+  .g2-col li b{color:var(--txt);font-weight:550}
   @media (max-width:820px){
+    .eco-row{grid-template-columns:1fr 40px;gap:6px}
+    .eco-row span:nth-child(3){grid-column:1/-1;color:var(--dim)}
+    .gap2{grid-template-columns:1fr}
+  }  @media (max-width:820px){
     .wrap{padding:32px 16px 60px}
     h1{font-size:27px}
     .flows{grid-template-columns:1fr}
@@ -126,12 +149,59 @@
 <body>
 <div class="wrap">
   <div class="kicker">弈识 YISHI · 产品对照</div>
-  <h1><em>Obsidian + Codex</em> 与 <b>弈识</b><br>差的是<em>方向</em></h1>
+  <h1><em>Obsidian + Codex</em> 与 <b>弈识</b><br>差的是方向，不是高下</h1>
   <p class="sub">
-    两者都能存知识、都能画图、都能接 AI，但<strong>知识的流向是反的</strong>：
-    Obsidian 把<strong>你想清楚的东西</strong>存成文件；弈识把<strong>你还没消化的内容</strong>拆成 claim。
-    一个是输出端，一个是输入端。
+    这不是一个工具，是<strong>一整类方案</strong>——社区叫它 Second Brain，有官方 skill、有十几万星的插件生态。
+    它们的共同点是：<strong>把你想清楚的东西存成文件</strong>；弈识做的是另一头：
+    <strong>把别人讲的视频拆成你能用的 claim</strong>。方向相反，但弈识只是其中一个很窄的特化。
   </p>
+
+  <section>
+    <h2>先修正前提</h2>
+    <p class="sub" style="margin-bottom:18px">
+      "Obsidian + Codex" 不是一套用法，是<b>一整类方案</b>，社区叫它 Second Brain。
+      读了两个仓库的源码和 README 之后，这张地图得这么画：
+    </p>
+
+    <div class="eco">
+      <div class="eco-row eco-head">
+        <span>项目</span><span>★</span><span>它做什么</span>
+      </div>
+      <div class="eco-row"><span><a href="https://github.com/obsidianmd/obsidian-skills">obsidianmd/obsidian-skills</a></span><span>55k</span><span><b>官方</b> agent skills：obsidian-cli、bases、defuddle 抓网页、headless</span></div>
+      <div class="eco-row"><span><a href="https://github.com/YishenTu/claudian">YishenTu/claudian</a></span><span>16k</span><span>把 Claude Code / Codex 嵌进 Obsidian 侧边栏</span></div>
+      <div class="eco-row"><span><a href="https://github.com/logancyang/obsidian-copilot">logancyang/obsidian-copilot</a></span><span>8k</span><span>在库里直接跑 agent</span></div>
+      <div class="eco-row"><span><a href="https://github.com/eugeniughelbur/obsidian-second-brain">obsidian-second-brain</a></span><span>5.5k</span><span>给 8 个 agent 提供持久记忆</span></div>
+      <div class="eco-row"><span><a href="https://github.com/Ar9av/obsidian-wiki">Ar9av/obsidian-wiki</a></span><span>3.8k</span><span>Karpathy LLM Wiki 模式的 skill 框架</span></div>
+      <div class="eco-row"><span><a href="https://github.com/laramohan/wikillm">laramohan/wikillm</a></span><span>58</span><span>「LLM 作为协作编辑的知识库」</span></div>
+    </div>
+
+    <div class="eco-note">
+      把 <code>obsidian-wiki</code> 的 README 丢进关键词统计，结果很说明问题：
+      <code>video 1 · youtube 0 · bilibili 0 · timestamp 0 · conflict 0 · mastery 0 · ingest 11</code>。
+      它们在<b>文本素材和会话历史</b>上做得比我们成熟，但<b>视频这条线是空的</b>。
+    </div>
+
+    <div class="gap2">
+      <div class="g2-col">
+        <h4>它们有、我们没有</h4>
+        <ul>
+          <li><b>会话钩子</b>：每次会话开始注入"你是谁、在做什么"，结束自动捕获可复用知识——<br>摄入是自动的，我们还得手动贴链接</li>
+          <li><b>纯 Markdown</b>：任何编辑器、任何年代都能读</li>
+          <li><b>跨 agent</b>：Claude Code / Cursor / Codex / Gemini 都能跑同一套 skill</li>
+          <li><b>生态</b>：55k 星的官方 skill 库，我们是个 hackathon 项目</li>
+        </ul>
+      </div>
+      <div class="g2-col">
+        <h4>我们有、它们没有</h4>
+        <ul>
+          <li><b>视频入口</b>：拉流 → 本地 ASR → 抽帧，整条链路它们没有</li>
+          <li><b>秒级溯源</b>：每条 claim 带 <code>?t=95</code>，点开就是那句话</li>
+          <li><b>冲突判定</b>：标「两种说法 · 你来定」，两边来源都留</li>
+          <li><b>掌握度</b>：mastery + 表层/中层/深层，用过的下沉</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <section>
     <h2>两条链路</h2>
