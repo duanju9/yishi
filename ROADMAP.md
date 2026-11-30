@@ -1,4 +1,4 @@
-# ROADMAP · 我们希望做到什么
+﻿# ROADMAP · 我们希望做到什么
 
 > 一句话：**你收藏过的东西，在你需要的那一刻出现。**
 >
@@ -83,7 +83,7 @@
 
 ---
 
-## 全部需求（11 条，都带验收标准）
+## 全部需求（16 条，都带验收标准）
 
 | # | 优先级 | 内容 |
 |---|---|---|
@@ -98,6 +98,11 @@
 | [#9](https://github.com/duanju9/yishi/issues/9) | P2 | 时间轴 |
 | [#10](https://github.com/duanju9/yishi/issues/10) | P2 | 证据类型 |
 | [#11](https://github.com/duanju9/yishi/issues/11) | P1 | 平台适配层 |
+| [#12](https://github.com/duanju9/yishi/issues/12) | **P1** | 通用底层 vs 特化场景（压缩/检索/缺口的关键） |
+| [#13](https://github.com/duanju9/yishi/issues/13) | P1 | 主动推送与「今天该复习」入口 |
+| [#14](https://github.com/duanju9/yishi/issues/14) | P1 | 摄入时顺手复习 |
+| [#15](https://github.com/duanju9/yishi/issues/15) | P2 | 体系/主干落库并进检索 |
+| [#16](https://github.com/duanju9/yishi/issues/16) | P2 | 枝名生成收紧（别再出「AI」「三点」） |
 
 ---
 
