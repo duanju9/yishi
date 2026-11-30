@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
@@ -93,6 +93,23 @@
   .verdict b{color:var(--yw)}
   .note{font-size:11px; color:var(--faint); margin-top:22px}
 
+  /* 源码证据 */
+  code{font-family:ui-monospace,monospace;font-size:.92em;color:#cfe9e1;background:rgba(255,255,255,.05);
+       padding:1px 5px;border-radius:4px}
+  .evidence{display:grid;gap:14px}
+  .evidence article{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:rgba(255,255,255,.022)}
+  .evidence article p{margin:0 0 10px;font-size:12.5px;color:var(--dim);line-height:1.75}
+  .evidence article p:last-child{margin-bottom:0}
+  .evidence b{color:var(--txt);font-weight:550}
+  .ev-h{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--txt);margin-bottom:10px;font-weight:550}
+  .ev-tag{font-size:9.5px;letter-spacing:.08em;padding:2px 8px;border-radius:20px;border:1px solid}
+  .ev-tag.fix{color:var(--amber);border-color:rgba(245,180,85,.35);background:rgba(245,180,85,.08)}
+  .ev-tag.proof{color:var(--blue);border-color:rgba(127,209,255,.35);background:rgba(127,209,255,.08)}
+  .ev-tag.weak{color:var(--rose);border-color:rgba(255,143,163,.35);background:rgba(255,143,163,.08)}
+  .ev-note{font-size:11.5px!important;color:var(--faint)!important;border-left:2px solid var(--line);padding-left:12px}
+  .own-weak{margin-top:16px;border:1px solid rgba(255,143,163,.25);border-radius:14px;padding:20px 22px;background:rgba(255,143,163,.045)}
+  .own-weak p{margin:0 0 10px;font-size:12.5px;color:var(--dim);line-height:1.85}
+  .own-weak b{color:var(--txt);font-weight:550}
   @media (max-width:820px){
     .wrap{padding:32px 16px 60px}
     h1{font-size:27px}
@@ -185,7 +202,7 @@
         </tr>
         <tr>
           <td class="dim">去重</td>
-          <td><span class="lv lo">靠自律</span><br>同一件事写三遍没人拦你；Dataview 能查但不会归并</td>
+          <td><span class="lv lo">靠自律</span><br>Bases / Dataview 能<b>查出</b>重复标题，但没有<b>语义归并</b>，更不会合并来源</td>
           <td><span class="lv hi">自动归并</span><br>同一件事只留一条，来源叠加，显示「2 个来源说同一件事」</td>
         </tr>
         <tr>
@@ -220,6 +237,72 @@
         </tr>
       </tbody>
     </table>
+  </section>
+
+  <section>
+    <h2>读完代码之后</h2>
+    <p class="sub" style="margin-bottom:20px">
+      上面那张表是先写的判断。为了不只凭印象，我把
+      <code>openai/codex</code> 和 <code>obsidianmd/obsidian-api</code> 克隆下来读了源码。
+      以下三处需要更正或补充。
+    </p>
+
+    <div class="evidence">
+      <article>
+        <div class="ev-h"><span class="ev-tag fix">更正</span>Obsidian 有原生数据库视图，不只是 Dataview</div>
+        <p>
+          <code>obsidian.d.ts</code> 里有完整的 <b>Bases</b> API（1.10+）：<code>BasesViewRegistration</code>、
+          <code>BasesProperty</code>、<code>BasesViewFactory</code>，以及公式、滑杆、下拉各类字段类型。
+          也就是说"数据库式视图"是它的一等公民，不是插件拼出来的。
+        </p>
+        <p class="ev-note">影响：我们不该说"它没有库视图"，只能说"它的库视图建立在人写好的属性上"。</p>
+      </article>
+
+      <article>
+        <div class="ev-h"><span class="ev-tag proof">证据</span>它的图谱是<b>链接派生</b>的，不是语义算出来的</div>
+        <p>
+          <code>MetadataCache</code> 暴露的是 <code>resolvedLinks</code> / <code>unresolvedLinks</code>——
+          两个 <code>Record&lt;源文件, Record&lt;目标文件, 次数&gt;&gt;</code> 的计数矩阵，
+          加上 <code>CachedMetadata</code> 里的 <code>links</code>、<code>embeds</code>、<code>tags</code>、
+          <code>headings</code>、<code>frontmatter</code>。
+        </p>
+        <p>
+          <b>每一条边都来自某个人真的写下了 <code>[[那个东西]]</code>。</b>没有链接就没有边，
+          相似度再高也不会连起来。
+        </p>
+      </article>
+
+      <article>
+        <div class="ev-h"><span class="ev-tag proof">证据</span>Codex 是"文件 + 命令"的 agent，不是知识库</div>
+        <p>
+          <code>codex-rs</code> 的 crate 列表说明了它的能力边界：
+          <code>apply-patch</code>（改文件）、<code>exec</code> / <code>execpolicy</code>（跑命令与策略）、
+          <code>sandboxing</code> / <code>windows-sandbox-rs</code>（隔离）、<code>codex-mcp</code>（接外部工具）。
+        </p>
+        <p>
+          它没有 claim、没有主题、没有掌握度。<b>它对"知识"的全部理解，就是文件里写了什么。</b>
+          这也正是它和 Obsidian 能配成一对的原因：一个提供语义无关的文件层，一个提供通用的操作层。
+        </p>
+      </article>
+    </div>
+
+    <div class="own-weak">
+      <div class="ev-h"><span class="ev-tag weak">我们最弱的一点</span>我们的边是<b>算出来的</b>，不是写出来的</div>
+      <p>
+        这条是读完代码才想清楚的，也是前面那张表没敢写的：<br>
+        Obsidian 的关联是<b>显式</b>的——你能看见那条 <code>[[链接]]</code>、能改它、能删它、能反驳它；<br>
+        弈识的关联是<b>隐式</b>的——由相似度和一次 DeepSeek 判定算出来，你看不见它为什么连上，
+        同样的输入下次跑可能连得不一样。
+      </p>
+      <p>
+        两个真实后果：<b>不可编辑</b>（你没法手动加一条"我觉得这两个有关"），
+        <b>不稳定</b>（重新摄入一次，边可能变）。而 Obsidian 不会有这个问题，因为每条边都有作者。
+      </p>
+      <p class="ev-note">
+        缓解方向：把算出来的关系落成可编辑的记录（写进 Markdown，或提供"确认 / 否认"操作），
+        让用户能覆盖机器判断——这本质上就是 issue #2 要顺手解决的事。
+      </p>
+    </div>
   </section>
 
   <section>
