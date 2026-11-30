@@ -505,7 +505,7 @@ def _conflict_entry(k: dict, node: dict, move: dict, v: dict, meta: dict, src: d
 
 
 def graft(rid: str, meta: dict, chs: list[dict], dur: float,
-          overview: str = "", tags: list[str] | None = None) -> int:
+          overview: str = "", tags: list[str] | None = None) -> dict:
     """把章节写进树：能合并就合并，合并不了才新开一枝。"""
     import engine
 

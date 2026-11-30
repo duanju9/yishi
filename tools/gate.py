@@ -21,7 +21,7 @@ ALLOW = os.path.join(ROOT, "deps.allow.json")
 SPECS = os.path.join(ROOT, "docs", "specs")
 REQUIRED = ("## 目标", "## 非目标", "## 方案", "## 验收", "## 依赖")
 
-LOCAL_MODULES = {"app", "pipeline", "engine", "store", "media", "run", "llm", "chapters",
+LOCAL_MODULES = {"app", "pipeline", "engine", "store", "media", "run", "llm", "chapters", "constants",
                  "asr", "bili", "extract", "vision", "server"}
 
 
@@ -91,16 +91,61 @@ def cmd_deps() -> int:
 
 # ---------------------------------------------------------------- spec
 
+def _sections(text: str) -> dict[str, str]:
+    """把 `## X` 切成 {标题: 正文}。"""
+    out: dict[str, str] = {}
+    cur, buf = None, []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if cur:
+                out[cur] = "\n".join(buf).strip()
+            cur, buf = line.strip(), []
+        elif cur:
+            buf.append(line)
+    if cur:
+        out[cur] = "\n".join(buf).strip()
+    return out
+
+
 def cmd_spec(slug: str) -> int:
     path = os.path.join(SPECS, f"{slug}.md")
     if not os.path.exists(path):
         print(f"没有 spec：docs/specs/{slug}.md")
         print("按 AGENTS.md 第一条：没有 spec 不许开工。")
         return 1
-    text = open(path, encoding="utf-8").read()
+    text = open(path, encoding="utf-8-sig").read()
     missing = [h for h in REQUIRED if h not in text]
     if missing:
         print(f"spec 不完整，缺：{', '.join(missing)}")
+        return 1
+
+    secs = _sections(text)
+    problems = []
+
+    # 1) 每段不能是空壳
+    for h in REQUIRED:
+        body = secs.get(h, "")
+        if len(body.strip()) < 10:
+            problems.append(f"{h} 基本是空的（{len(body.strip())} 字）")
+
+    # 2) 验收必须是可勾选的清单，至少两条
+    checks = [ln for ln in secs.get("## 验收", "").splitlines() if ln.strip().startswith("- [ ]")]
+    if len(checks) < 2:
+        problems.append(f"验收只有 {len(checks)} 条 `- [ ]`，至少要 2 条可判定的")
+
+    # 3) 依赖要么写"无新增"，要么提到已登记的包
+    dep = secs.get("## 依赖", "")
+    allow = {}
+    if os.path.exists(ALLOW):
+        allow = (json.load(open(ALLOW, encoding="utf-8")).get("packages") or {})
+    names = set(allow.keys()) | {"pillow", "imageio-ffmpeg", "modelscope"}
+    if "无新增" not in dep and not any(n.lower() in dep.lower() for n in names):
+        problems.append("依赖段既没写「无新增」，也没提到 deps.allow.json 里已登记的包")
+
+    if problems:
+        print(f"spec 内容不合格（{slug}）：")
+        for x in problems:
+            print("  -", x)
         return 1
     print(f"spec 闸门：通过（{slug}）")
     return 0
@@ -182,8 +227,19 @@ def main() -> int:
         return cmd_deps()
     if cmd == "spec":
         if len(sys.argv) < 3:
-            print("用法：python tools/gate.py spec <slug>")
+            print("用法：python tools/gate.py spec <slug> | spec --all")
             return 2
+        if sys.argv[2] == "--all":
+            if not os.path.isdir(SPECS):
+                print("没有 docs/specs 目录")
+                return 1
+            bad = 0
+            for f in sorted(os.listdir(SPECS)):
+                if f.endswith(".md"):
+                    bad += cmd_spec(f[:-3])
+            print(f"\n共检查 {len([f for f in os.listdir(SPECS) if f.endswith('.md')])} 份，"
+                  f"{'全部通过' if bad == 0 else f'{bad} 份不合格'}")
+            return 0 if bad == 0 else 1
         return cmd_spec(sys.argv[2])
     if cmd == "oss":
         if len(sys.argv) < 3:

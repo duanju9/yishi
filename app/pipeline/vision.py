@@ -85,12 +85,10 @@ def probe(path: str, scdet: float = 0.30, width: int = 320) -> dict:
         sc = f.get("lavfi.scd.score") or 0.0
         if isinstance(sc, (int, float)) and sc >= scdet:
             cuts.append({"t": round(t, 2), "score": round(float(sc), 3)})
-        yavg = f.get("lavfi.signalstats.YAVG")
         diff = f.get("lavfi.signalstats.YAVG")
         # tblend 之后 signalstats 统计的是差值画面：YAVG 就是平均帧间差异
         motion.append({"t": round(t, 2),
-                       "y": round(float(diff), 2) if isinstance(diff, (int, float)) else 0.0,
-                       "yavg": round(float(yavg), 1) if isinstance(yavg, (int, float)) else 0.0})
+                       "y": round(float(diff), 2) if isinstance(diff, (int, float)) else 0.0})
         st = f.get("lavfi.freezedetect.freeze_start")
         if isinstance(st, (int, float)):
             freeze.append(round(float(st), 2))

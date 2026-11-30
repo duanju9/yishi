@@ -82,5 +82,16 @@ if ! run_py -m pytest tests -q; then
 fi
 
 say ""
-say "✓ 提交前门禁通过：deps + tests（AGENTS.md 第二、四节）"
+say "→ spec：python tools/gate.py spec --all"
+if ! run_py tools/gate.py spec --all; then
+    say ""
+    say "✗ spec 不合格。按 AGENTS.md 第一条处理："
+    say "  1) 改动必须有 docs/specs/<slug>.md，五段齐全"
+    say "  2) 验收至少两条可勾选，依赖要写清或写「无新增」"
+    say "  3) 变更走 spec 更新，不在对话里随口改逻辑"
+    exit 1
+fi
+
+say ""
+say "✓ 提交前门禁通过：deps + tests + spec（AGENTS.md 第一、二、四节）"
 exit 0

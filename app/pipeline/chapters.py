@@ -9,9 +9,6 @@ STOP = set("""我们 你们 他们 这个 那个 一个 就是 然后 所以 因
 现在 时候 大家 今天 其实 就是 还是 已经 需要 应该 觉得 知道 没有 不是 这些 那些 一样 一点 非常
 比如 这个 那个 先看 我们 来看 下面 上面 这里 那里""".split())
 
-TITLE_HINTS = ("我们来看", "接下来", "首先", "第一", "第二", "第三", "叫做", "定义",
-               "注意", "重点", "总结", "步骤", "方法", "为什么", "怎么", "什么")
-
 
 def _bigrams(text: str) -> list[str]:
     s = re.sub(r"[^\u4e00-\u9fa5A-Za-z0-9]", "", text or "")
@@ -42,7 +39,6 @@ def build(cues: list[dict], duration: float, max_len: float = 110.0) -> list[dic
         gap = c["start"] - prev["end"]
         span = c["end"] - cur["start"]
         nov = _novelty(grams, c["text"])
-        turn = any(h in c["text"][:12] for h in TITLE_HINTS)
         cut = (gap >= 2.2 and span > 25) or span >= max_len or (nov > 0.82 and span > 20)
         if cut and len(cur["cues"]) >= 2:
             chapters.append(cur)
@@ -52,8 +48,6 @@ def build(cues: list[dict], duration: float, max_len: float = 110.0) -> list[dic
             cur["cues"].append(c)
             cur["end"] = c["end"]
             grams.update(g for g in _bigrams(c["text"]) if g not in STOP)
-        if turn and len(cur["cues"]) >= 4 and span > 30:
-            pass
     chapters.append(cur)
 
     out = []

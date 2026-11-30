@@ -81,7 +81,7 @@ def resolve(url: str) -> str:
     return url
 
 
-def parse_ids(url: str) -> tuple[str | None, str | None]:
+def parse_ids(url: str) -> tuple[str | None, str | None, int]:
     url = resolve(extract_url(url))
     m = BV_RE.search(url)
     bv = m.group(1) if m else None

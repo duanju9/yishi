@@ -32,7 +32,7 @@ def run(title: str, args: list[str]) -> tuple[bool, str]:
 def main() -> int:
     results = []
     results.append(run("依赖白名单", [os.path.join("tools", "gate.py"), "deps"]))
-    results.append(run("spec 模板", [os.path.join("tools", "gate.py"), "spec", "_TEMPLATE"]))
+    results.append(run("spec 完整性", [os.path.join("tools", "gate.py"), "spec", "--all"]))
     results.append(run("测试", ["-m", "pytest", "tests", "-q"]))
 
     ok = all(r[0] for r in results)

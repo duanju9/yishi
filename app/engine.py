@@ -25,6 +25,9 @@ import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
 
+from constants import (MASTERY_DEEP, MASTERY_MID, MASTERY_REVIEWED,
+                       MASTERY_SUNK, STALE_DAYS, STALE_MIN_MASTERY)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 STATE_PATH = os.path.join(DATA, "state.json")
@@ -250,7 +253,7 @@ def save_state(state: dict) -> None:
 def recount(state: dict) -> None:
     sources = sum(len(n.get("sources") or []) for n in state["nodes"])
     used = sum(1 for n in state["nodes"] if n.get("usedCount"))
-    sunk = sum(1 for n in state["nodes"] if n.get("mastery", 0) >= 75)
+    sunk = sum(1 for n in state["nodes"] if n.get("mastery", 0) >= MASTERY_SUNK)
     habits = state["profile"]["habits"]
     habits["collects"] = sources
     habits["opened"] = int(sources * 0.31) + 4
@@ -259,9 +262,9 @@ def recount(state: dict) -> None:
 
 
 def layer_of(mastery: int) -> str:
-    if mastery >= 68:
+    if mastery >= MASTERY_DEEP:
         return "deep"
-    if mastery >= 50:
+    if mastery >= MASTERY_MID:
         return "mid"
     return "surface"
 
@@ -461,7 +464,7 @@ def recall(state: dict, query: str) -> dict:
             for x in path_ids if x in byid and x != n["id"]
         )
         budget = budgets[i] if i < len(budgets) else 1
-        if n.get("mastery", 0) >= 80 or is_foundation:
+        if n.get("mastery", 0) >= MASTERY_REVIEWED or is_foundation:
             budget = min(budget, 1)
         picks = []
         weak_foundation = is_foundation and (not scored or scored[0][0] <= 0.01)
@@ -478,7 +481,7 @@ def recall(state: dict, query: str) -> dict:
                 if len(picks) >= budget:
                     break
         ts = best_timestamp(n, query)
-        badge = "地基" if is_foundation else ("复习" if n.get("mastery", 0) >= 80 else "调用")
+        badge = "地基" if is_foundation else ("复习" if n.get("mastery", 0) >= MASTERY_REVIEWED else "调用")
         for j, m in enumerate(picks):
             # claim 级来源：优先用这条 claim 自己最高质量的来源与秒数
             claim_srcs = [s for s in (m.get("sources") or []) if s.get("url")]
@@ -865,7 +868,7 @@ def decay(state: dict) -> dict:
     cooled = []
     for n in state["nodes"]:
         d = days_since(n.get("lastUsed"))
-        if d > 45 and n.get("mastery", 0) > 10:
+        if d > STALE_DAYS and n.get("mastery", 0) > STALE_MIN_MASTERY:
             drop = min(12, (d - 45) // 15 * 3)
             if drop:
                 n["mastery"] = max(5, n["mastery"] - drop)
@@ -916,10 +919,10 @@ def set_commitment(state: dict, node_id: str, agree: str = "yes", scenario: str 
     old = node.get("commitment") or {}
     keep = (old and old.get("kind") == kind and old.get("agree") != "no"
             and not old.get("done") and old.get("due")
-            and node.get("mastery", 0) < 68)
+            and node.get("mastery", 0) < MASTERY_DEEP)
     stage = int(old.get("stage") or 0) if keep else 0
     due = old.get("due") if keep else (
-        _next_due(0, kind) if (agree != "no" and node.get("mastery", 0) < 68) else None)
+        _next_due(0, kind) if (agree != "no" and node.get("mastery", 0) < MASTERY_DEEP) else None)
 
     node["commitment"] = {
         "agree": agree, "kind": kind, "scenario": (scenario or "")[:60],
@@ -966,7 +969,7 @@ def review(state: dict, node_id: str, remembered: bool) -> dict:
     c["stage"] = stage
     c["lastReview"] = now_iso()
     nxt = _next_due(stage, kind)
-    internalized = node.get("mastery", 0) >= 68
+    internalized = node.get("mastery", 0) >= MASTERY_DEEP
     if internalized:
         c["due"] = None
         c["done"] = True
@@ -1000,7 +1003,7 @@ def due_reminders(state: dict) -> list[dict]:
         c = n.get("commitment") or {}
         if not c or c.get("agree") == "no" or c.get("done"):
             continue
-        if n.get("mastery", 0) >= 68:
+        if n.get("mastery", 0) >= MASTERY_DEEP:
             continue
         due = c.get("due")
         if due and due <= today_s:
@@ -1047,7 +1050,7 @@ def calendar_ics(state: dict) -> str:
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     for n in state["nodes"]:
         c = n.get("commitment") or {}
-        if not c or c.get("done") or c.get("agree") == "no" or n.get("mastery", 0) >= 68:
+        if not c or c.get("done") or c.get("agree") == "no" or n.get("mastery", 0) >= MASTERY_DEEP:
             continue
         due = c.get("due")
         if not due:
