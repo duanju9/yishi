@@ -83,7 +83,7 @@
 
 ---
 
-## 全部需求（17 条，都带验收标准）
+## 全部需求（19 条，都带验收标准）
 
 | # | 优先级 | 内容 |
 |---|---|---|
@@ -104,6 +104,8 @@
 | [#15](https://github.com/duanju9/yishi/issues/15) | P2 | 体系/主干落库并进检索 |
 | [#16](https://github.com/duanju9/yishi/issues/16) | P2 | 枝名生成收紧（别再出「AI」「三点」） |
 | [#17](https://github.com/duanju9/yishi/issues/17) | **P1** | 事件分析：用知识体系推演影响链 |
+| [#18](https://github.com/duanju9/yishi/issues/18) | P1 | 写作：热点 + 我的视角，MCP 发布 |
+| [#19](https://github.com/duanju9/yishi/issues/19) | **P1** | 老师形态：L0–L5 进化路线、诊断、作业、批改 |
 
 ---
 
