@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>可迁移核 v1（15 组）</title>
+<style>
+:root{--bg:#0b0d10;--card:#14181d;--line:#232a31;--ink:#e9eef3;--dim:#8b97a3;--acc:#6fe3c4;--warn:#f5b455;--rose:#ff8fa3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
+h1{font-size:21px;margin:0 0 6px}.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;color:var(--acc)}.kpi span{color:var(--dim);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 4px;font-size:14px}
+.card .eff{color:var(--acc);font-size:12.5px}
+.card .m{color:var(--dim);font-size:12px;margin:4px 0 6px}
+.card ul{margin:4px 0 0;padding-left:16px;color:#c6d0da;font-size:12.5px}
+.card li{margin:2px 0}
+.badge{display:inline-block;padding:0 7px;border-radius:99px;font-size:11px;border:1px solid var(--line);margin-left:6px}
+.warn{color:var(--warn);border-color:#5a4322}.rose{color:var(--rose);border-color:#5c2a33}
+h2{font-size:15px;margin:26px 0 10px;padding-left:9px;border-left:3px solid var(--acc)}
+.note{color:var(--dim);font-size:12.5px;margin-top:8px}
+.snow{background:#171213;border:1px solid #3a2a2c;border-radius:12px;padding:12px 14px}
+.snow p{margin:6px 0;font-size:13px}
+</style></head><body><div class="wrap">
+<h1>可迁移核 v1：15 组，覆盖 59 / 103 条摄影 claim</h1>
+<div class="sub">生成方式：逐条抽「动作·效果·参数·条件」→ 一次模型归并 → 人工复核。只落 JSON，不改库。</div>
+<div class="kpis" id="kpis"></div>
+<h2>① 15 个候选核</h2>
+<div class="grid" id="grid"></div>
+<h2>② 雪山那条链：不是参数网格，是三个目标</h2>
+<div class="snow" id="snow"></div>
+<h2>③ 模型自己给出的反例（不许并的证据）</h2>
+<div class="snow" id="counter"></div>
+<div class="note">复核标记：<span class="badge warn">弱</span> 表示我认为这组不该进盲测；其余组进入 M1 组合实验。</div>
+</div>
+<script>
+const D={"groups": [{"id": "core_01", "action": "用长焦镜头拍摄", "effect": "突出主体", "n": 5, "scenes": ["头", "长焦"], "params": [{"lever": "倍镜", "values": ["长焦"]}], "weak": "", "claims": ["我看最近很多人非常沉迷于用长焦镜头。", "但长焦镜头呢还有一个特点就是拍的窄。", "你比如说现在夏天了，很多人都去拍荷花嘛，那你去拍荷花，那这么多荷花。"]}, {"id": "core_02", "action": "低机位仰拍全身", "effect": "显腿长", "n": 3, "scenes": ["人像", "全身", "坐姿", "头", "手", "手机", "站姿", "脚", "腿"], "params": [{"lever": "机位", "values": ["与膝盖平齐", "胸前"]}, {"lever": "构图", "values": ["脚放画面底部", "脚底贴边"]}], "weak": "", "claims": ["低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长", "站姿拍照让拍摄者离两米、手机放胸前、脚底贴边，再膝盖微屈斜侧向前", "全身坐姿让拍摄者站侧面45度、人放三分线、近镜头腿伸直更显瘦"]}, {"id": "core_03", "action": "放松身体姿态", "effect": "自然松弛", "n": 10, "scenes": ["坐姿", "头", "放松", "松弛", "眼神", "站姿", "紧绷", "肩"], "params": [{"lever": "动作", "values": ["放松", "站直放松肩膀", "柔和微笑", "重心下落"]}], "weak": "", "claims": ["放不开和用力过猛都源于太在意镜头，导致身体过于紧绷", "普通人不会表演，刻意让身体站直端正，镜头里反而显得松弛", "所以先从体态开始，站直放松肩膀。"]}, {"id": "core_04", "action": "轻微倾斜或重心偏移", "effect": "自然不僵硬", "n": 5, "scenes": ["僵硬", "坐姿", "手", "放松", "肩", "脚", "自然"], "params": [{"lever": "动作", "values": ["轻微倾斜", "重心转到一侧", "一只脚向前", "交叉脚踝", "微微侧向一边"]}], "weak": "", "claims": ["通常都有一点轻微倾斜或放松姿态，而不是完全笔直的站着站直，但保持肩膀放松，让整个人被提起来但不僵硬。", "当你站着拍照时，小细节会带来很大差别，不要把重心平均压在两只脚上，而是把重心转到一侧，再让一只脚微微向前。", "如果你站在中间，一只脚稍微向前会自然柔化体态，表情方面，想的是放松，而不是完美。"]}, {"id": "core_05", "action": "手部自然放置", "effect": "自然不僵硬", "n": 5, "scenes": ["下巴", "坐姿", "头", "手", "放松", "脸", "腰", "自然"], "params": [{"lever": "动作", "values": ["手指自然靠近腰部", "手肘轻搭", "把头发别到耳后", "用手部动作留空间"]}], "weak": "", "claims": ["你有没有发现有些女人拍照时看起来自然又优雅，但镜头一对准我们，我们就突然不知道该怎么摆放自己，手该放哪里，该怎么站。", "手部方面保持柔和，轻轻参与，可以把手指自然靠近，放在腰部附近，或自然拿着小包或杯子。", "手肘轻搭椅面或桌面、手自然靠近脸部，能营造不费力的优雅"]}, {"id": "core_06", "action": "构图留白与呼吸感", "effect": "画面协调", "n": 3, "scenes": ["人像", "头", "手", "手机", "眼神", "闺蜜"], "params": [{"lever": "构图", "values": ["眼神前方留空间", "避免线条穿过头顶", "按朝向放三分线"]}], "weak": "", "claims": ["构图时避免线条或树枝穿过人物头顶，否则画面不协调", "构图时在人物眼神前方留出空间，画面才有呼吸感、不堵", "垂直三分线拍人像，人物朝右放左三分线，朝左放右三分线"]}, {"id": "core_07", "action": "使用三分线构图", "effect": "平衡画面", "n": 3, "scenes": ["手", "手机"], "params": [{"lever": "构图", "values": ["三分点", "水平线放上三分线"]}], "weak": "", "claims": ["三分点构图需先打开手机或相机辅助线再取景", "三分点构图画面不平衡时，可在相对三分点放另一元素平衡", "水平三分线构图想强调地面就把水平线放上三分线，强调天空则放下三分线"]}, {"id": "core_08", "action": "抓拍动态瞬间", "effect": "自然生动", "n": 3, "scenes": ["头", "放松", "眼睛", "眼神"], "params": [{"lever": "动作", "values": ["定住眼睛朝向", "动作开始时按快门", "持续小动作"]}], "weak": "", "claims": ["动态抓拍先定住眼睛朝向，神态有专注点人才放松不做作", "抓拍要在人一动起来时就开始，不能等动作落位再按快门", "抓拍感来自持续小动作，如调整鞋跟、整理包、碰头发、慢走几步"]}, {"id": "core_09", "action": "调整拍摄距离", "effect": "控制取景范围", "n": 3, "scenes": ["全身", "头", "定焦"], "params": [{"lever": "距离", "values": ["推远", "靠近", "退远"]}], "weak": "三条里两条是泛泛表述，证据弱", "claims": ["如果说你是用定焦镜头啊，你想拍这个物体小一点，那么你要推远一点，你要拍这个物体大一点，那么你要这个离近一点。", "哎，只要有变化，你站在多远的地方，你都可以拍到你不想要的不同的取景范围OK完成。", "如果要去拍到她的全身看清楚。"]}, {"id": "core_10", "action": "使用前景增强层次", "effect": "增强层次", "n": 3, "scenes": ["坐姿", "头", "手", "手机", "雪山"], "params": [{"lever": "前景", "values": ["花草", "门窗框架"]}], "weak": "", "claims": ["坐姿拍摄时蹲下倒转镜头贴近地面，用花草做前景、雪山放上格，可增强层次", "前景要与画面主题有联系，不要为构图刻意加不合适前景", "框架构图是前景构图的特殊形式，用门窗等框架当前景更突出主体"]}, {"id": "core_11", "action": "镜头分类与识别", "effect": "便于掌握用法", "n": 6, "scenes": ["头", "定焦", "对镜"], "params": [{"lever": "倍镜", "values": ["定焦", "变焦"]}], "weak": "课程章节内容，不是可迁移动作", "claims": ["那么这么多镜头，如果我们要去玩好它，首先我们要先学会对镜头进行分类。", "如果你现在不知道怎么区分定焦和变焦，那么请你观察一下这两只镜头的长相设计有什么区别？", "那么咱们镜头分类呢，今天我们可以先玩一个一级分类，这个一级分类可以把我们的镜头分别分为定焦镜头和变焦镜头。"]}, {"id": "core_12", "action": "对焦操作", "effect": "画面清晰", "n": 2, "scenes": [], "params": [{"lever": "动作", "values": ["转动对焦环"]}], "weak": "单一操作，换场景不成立", "claims": ["那其实如果我们要对焦对清晰的话呢，除了我们半按快门可以对焦，我们的相机上面这个圈圈啊也可以辅助我们。", "对焦，所以这个圈圈一般我们会把它叫做对焦环啊，对焦环。"]}, {"id": "core_13", "action": "多人合照互动", "effect": "自然连接感", "n": 3, "scenes": ["僵硬", "手", "放松", "腿", "自然"], "params": [{"lever": "动作", "values": ["微微靠近", "轻搭手臂"]}], "weak": "", "claims": ["尽量不要站得太僵硬，也不要和身边的人太分离，整体微微靠近姿态放松一点，或和旁边的人有短暂互动，照片会立刻变得更温暖，也更不费力。", "如果是和好友伴侣或爱人合照，可以稍微向对方靠近，或把手轻轻搭在对方手臂或腿上，这样照片里的连接感会更柔和，也更自然。", "如果你是和朋友家人或伴侣拍照。"]}, {"id": "core_14", "action": "坐姿自然放松", "effect": "自然放松", "n": 3, "scenes": ["咖啡", "咖啡店", "坐姿", "头", "手", "放松", "生活感", "自然"], "params": [{"lever": "动作", "values": ["抱枕靠近", "趴下看镜头", "手肘斜30度"]}], "weak": "", "claims": ["抱枕靠近自己可让坐姿更自然放松", "趴下并看向镜头，是咖啡店生活感照片的常用起始姿势", "手肘撑桌时斜30度、离桌约一拳，副乳和手臂不会被挤出"]}, {"id": "core_15", "action": "高机位俯拍近景", "effect": "突出眼神", "n": 2, "scenes": ["人像", "吃饭", "头", "手", "手机", "眼神", "食物"], "params": [{"lever": "机位", "values": ["高机位", "抬高平行桌面"]}], "weak": "", "claims": ["高机位拍近景：抬高相机俯拍，模特注视镜头突出眼神", "拍食物时手机抬高、平行桌面，手放在桌上拍"]}], "covered": 59, "total": 103, "counter": [{"claim_ids": ["kn_3f7d6b8b67", "kn_2675c45435"], "why": "长焦使用效果相反：显近 vs 舍弃宏大感"}, {"claim_ids": ["kn_dd325a05c1", "kn_114b46d59d"], "why": "手臂放胸前：带来安全感但挤压 vs 留空间避免贴压"}, {"claim_ids": ["kn_b1fb454011", "kn_5bb6adfaa9"], "why": "动作向上显刻意 vs 动态抓拍自然"}], "snow": [{"id": "kn_1a6abbe571", "rid": "res_798d829d6c", "t": 27.55, "statement": "坐姿拍摄时蹲下倒转镜头贴近地面，用花草做前景、雪山放上格，可增强层次", "scenes": ["坐姿", "头", "雪山"]}]};
+document.getElementById('kpis').innerHTML=[
+ ['候选核',D.groups.length,'组'],['覆盖 claim',D.covered,'/ '+D.total],
+ ['参数网格',D.groups.filter(g=>g.params.some(p=>p.lever!=='动作'&&(p.values||[]).length>1)).length,'组'],
+ ['反例',D.counter.length,'条']].map(([k,v,s])=>`<div class="kpi"><b>${v}</b><span>${k} · ${s}</span></div>`).join('');
+document.getElementById('grid').innerHTML=D.groups.map(g=>`
+ <div class="card"><h3>${g.id} · ${g.action}${g.weak?'<span class="badge warn">弱</span>':''}</h3>
+  <div class="eff">→ ${g.effect}</div>
+  <div class="m">${g.n} 条 · 场景：${(g.scenes||[]).join(' / ')||'—'}${g.params.length?(' · 参数：'+g.params.map(p=>p.lever+'='+(p.values||[]).join('|')).join('，')):''}</div>
+  <ul>${g.claims.map(c=>`<li>${c.slice(0,42)}</li>`).join('')}</ul></div>`).join('');
+document.getElementById('snow').innerHTML=
+ `<p>「拍雪山」那条视频的 3 条断言，只有 1 条进了核（前景→层次），另外 2 条各自成组：</p>`+
+ (D.snow||[]).map(c=>`<p>· ${c.statement}</p>`).join('')+
+ `<p class="note">3x 让山显近、2x 兼顾人景、蹲下+前景增层次——是三个不同目标，不是同一个核的三个参数。复杂任务要的是把它们<b>组合</b>起来，这也解释了为什么下一步是组合而不是参数网格。</p>`;
+document.getElementById('counter').innerHTML=(D.counter||[]).map(c=>`<p>· ${c.why}</p>`).join('');
+</script></body></html>
