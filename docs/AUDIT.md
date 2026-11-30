@@ -167,3 +167,30 @@
 ---
 
 *审核人：Agent（lead）· 2026-11-30 18:20*
+
+---
+
+## 五、补漏测试（本轮）
+
+已上线功能逐项补测，python -m pytest tests -q → **51 passed**。
+
+| 文件 | 条数 | 覆盖 |
+|---|---|---|
+| 	ests/test_pipeline.py | 16 | 章节切分（长停顿/超长/不丢字幕）、演示段成章、关系判定（same/conflict/unrelated/极性）、claim 归并（cid/多来源/取最高质量）、质量分单调性 |
+| 	ests/test_vision.py | 4 | 长视频运动覆盖、边界吸附、碎片合并、格宽随时长 |
+| 	ests/test_engine.py | 14 | 掌握度分层、认可度对掌握度的±、两类知识的复习间隔、记得/忘了的推进与回退、内化停提醒、到期清单、日历导出、内核进索引 |
+| 	ests/test_store.py | 5 | storyboard 列、可空、迁移幂等、知识读写、事件日志 |
+| 	ests/test_api.py | 11 | /api/state、/api/recall（含跨领域）、/api/reminders、/api/calendar.ics、资源与章节、commitment/review 的拒绝路径 |
+
+### 这轮测试抓出的真 bug
+
+1. **quality_of 遇到 ISO 日期直接崩**（ValueError: could not convert string to float）。
+   原来只接受 unix 时间戳；本地文件、其它平台给的是 2026-11-01。已兼容两种格式。
+2. **
+elation 漏判光圈冲突**：/2.8 vs /8 判成 unrelated。
+   原因是 _numbers() 的 kind 是 ，而属性词表写的是 perture，两边对不上。
+   已修：属性词表的键与 kind 对齐，并允许字面相似度极低但同一可量化属性判冲突。
+3. **chapters.snap 在没有切点时直接 return**，导致合并碎片章这段逻辑永远不执行。
+   已修：只有对齐那一步依赖 cut。
+
+三条都是**不报错的静默问题**，靠人工点界面看不出来。

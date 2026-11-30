@@ -325,6 +325,15 @@ def relation(a: str, b: str) -> str:
     """same / complement / conflict / unrelated"""
     sim = _similar(a, b)
     if sim < 0.28:
+        # 字面很不像，但如果是同一个可量化属性、取值互斥，仍然算冲突。
+        # 例：「光圈开到 f/2.8 虚化背景」vs「光圈收到 f/8 保证景深」
+        na, nb = _numbers(a), _numbers(b)
+        if na and nb and _same_attribute(a, b, na, nb) and sim >= 0.10:
+            for kind in {k for k, _ in na} & {k for k, _ in nb}:
+                va = {v for k, v in na if k == kind}
+                vb = {v for k, v in nb if k == kind}
+                if va and vb and not (va & vb):
+                    return "conflict"
         return "unrelated"
     pa, pb = _polarity(a), _polarity(b)
     if pa * pb < 0 and sim >= 0.35:
@@ -341,6 +350,29 @@ def relation(a: str, b: str) -> str:
     return "complement"
 
 
+# 可量化属性各自的「明确信号词」：两边都出现，才认定在说同一个属性。
+# 键必须与 _numbers() 返回的 kind 一致（f / mm / m / cm / 天 / 秒 …）
+ATTR_WORDS = {
+    "f": ("f/", "光圈", "光圈值"),
+    "mm": ("mm", "毫米", "焦段", "焦距"),
+    "m": ("米", "距离", "远", "近"),
+    "cm": ("厘米", "公分"),
+    "天": ("天", "日"), "小时": ("小时",), "分钟": ("分钟",), "秒": ("秒",),
+    "ev": ("ev", "曝光补偿"),
+    "iso": ("iso", "感光度"),
+}
+
+
+def _same_attribute(a: str, b: str, na: set, nb: set) -> bool:
+    """两条陈述是不是在说同一个可量化属性。"""
+    la, lb = (a or "").lower(), (b or "").lower()
+    for kind in {k for k, _ in na} & {k for k, _ in nb}:
+        words = ATTR_WORDS.get(kind, ())
+        if any(w in la and w in lb for w in words):
+            return True
+    return False
+
+
 def quality_of(meta: dict, claims: int) -> float:
     """来源质量分：传播 + 信息密度 + 新鲜度。只用来排序和默认倾向，不判对错。"""
     import math
@@ -349,7 +381,15 @@ def quality_of(meta: dict, claims: int) -> float:
     v = min(1.0, math.log10(max(view, 1)) / 7.0)
     dur_min = max(0.5, float(meta.get("part_duration") or meta.get("duration") or 60) / 60.0)
     density = min(1.0, (claims / dur_min) / 2.5)
-    pub = float(meta.get("pubdate") or 0)
+    raw_pub = meta.get("pubdate") or 0
+    if isinstance(raw_pub, str) and not raw_pub.replace(".", "").isdigit():
+        # 兼容 ISO 日期（本地文件、其它平台会这么给）
+        try:
+            pub = time.mktime(time.strptime(raw_pub[:10], "%Y-%m-%d"))
+        except Exception:
+            pub = 0.0
+    else:
+        pub = float(raw_pub or 0)
     if pub:
         years = max(0.0, (time.time() - pub) / 86400 / 365)
         fresh = 1.0 if years <= 1 else max(0.2, 1.0 - (years - 1) * 0.18)
