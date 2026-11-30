@@ -218,3 +218,100 @@ def sheet(path: str, times: list[float], dest: str, cols: int = 3, width: int = 
     os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
     canvas.save(dest, quality=88)
     return dest
+
+
+# ---------------------------------------------------------------- 分镜（按镜头，不按时间）
+
+TIERS = ((8.0, 1.0), (4.0, 0.5), (2.0, 0.33), (1.0, 0.25), (0.0, 0.17))
+
+
+def shots(pb: dict, start: float, end: float, min_dur: float = 0.7) -> list[dict]:
+    """按切点把区间拆成镜头；过短的并入前一个。"""
+    cuts = [c["t"] for c in pb["cuts"] if start < c["t"] < end]
+    bounds = [start] + cuts + [end]
+    raw = [{"start": a, "end": b, "dur": round(b - a, 2)}
+           for a, b in zip(bounds, bounds[1:]) if b - a > 0.05]
+    merged: list[dict] = []
+    for s in raw:
+        if merged and s["dur"] < min_dur:
+            merged[-1]["end"] = s["end"]
+            merged[-1]["dur"] = round(merged[-1]["end"] - merged[-1]["start"], 2)
+        else:
+            merged.append(dict(s))
+    return merged
+
+
+def _tier(dur: float) -> float:
+    for limit, w in TIERS:
+        if dur >= limit:
+            return w
+    return TIERS[-1][1]
+
+
+def storyboard(path: str, pb: dict, start: float, end: float,
+               max_frames: int = 9, dest: str = "", row_w: int = 1560,
+               cell_h: int = 190) -> dict:
+    """一张分镜图：一格一个镜头，格子宽度跟镜头时长成正比。
+
+    长镜头占满，快闪只剩 1/6 宽——不看字也能读出节奏。
+    """
+    from PIL import Image, ImageDraw
+
+    sh = shots(pb, start, end)
+    if not sh:
+        return {"ok": False, "reason": "没有镜头"}
+    if len(sh) > max_frames:
+        keep = sorted(sorted(sh, key=lambda s: -s["dur"])[:max_frames], key=lambda s: s["start"])
+    else:
+        keep = sh
+
+    tmpdir = tempfile.mkdtemp(prefix="yishi-sb-")
+    tiles = []
+    for i, s in enumerate(keep):
+        p = os.path.join(tmpdir, f"s{i}.jpg")
+        at = min(s["start"] + 0.35, max(s["start"], s["end"] - 0.1))
+        r = media.frame_at(path, at, p, width=640)
+        if r.get("path") and os.path.exists(p):
+            tiles.append((s, Image.open(p).convert("RGB")))
+
+    if not tiles:
+        return {"ok": False, "reason": "取帧失败"}
+
+    pad, label_h = 5, 20
+    # 贪心按行打包
+    rows: list[list] = []
+    cur: list = []
+    cur_w = 0
+    for item in tiles:
+        s = item[0]
+        w = max(46, int(cell_h * 16 / 9 * _tier(s["dur"])))
+        if cur and cur_w + w + pad > row_w:
+            rows.append(cur)
+            cur, cur_w = [], 0
+        cur.append((item, w))
+        cur_w += w + pad
+    if cur:
+        rows.append(cur)
+
+    canvas_w = max(sum(w + pad for _, w in r) for r in rows) + pad
+    canvas_h = len(rows) * (cell_h + label_h + pad) + pad
+    canvas = Image.new("RGB", (canvas_w, canvas_h), (9, 11, 15))
+    draw = ImageDraw.Draw(canvas)
+
+    for ri, row in enumerate(rows):
+        x = pad
+        y = pad + ri * (cell_h + label_h + pad)
+        for idx, ((s, im), w) in enumerate(row):
+            thumb = im.resize((w, cell_h), Image.LANCZOS)
+            canvas.paste(thumb, (x, y))
+            mm, ss = divmod(int(s["start"]), 60)
+            label = f"{mm:02d}:{ss:02d} · {s['dur']:.1f}s"
+            draw.text((x + 2, y + cell_h + 4), label, fill=(120, 200, 180))
+            x += w + pad
+
+    os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+    canvas.save(dest, quality=88)
+    return {"ok": True, "path": dest, "shots": len(sh), "shown": len(tiles),
+            "width": canvas_w, "height": canvas_h,
+            "cells": [{"t": s["start"], "dur": s["dur"], "w": w} for (s, _), w in
+                      [(item, w) for row in rows for item, w in row]]}
