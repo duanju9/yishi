@@ -143,6 +143,7 @@ claim          「窗边侧光 45° 时脸部过渡最长」—— 一条可以�
 
 B 站已经端到端跑通，核心是记忆体系；其余平台是扩展。想一起做的话：
 
+- **[ROADMAP.md](ROADMAP.md)** —— 现在 / 下一步 / 以后，以及我们不做什么
 - **[pitch.html](app/web/pitch.html)** —— 一页看完问题、判断、已跑通的闭环和缺的人
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** —— 10 分钟跑起来 + 代码地图 + 好上手的任务
 - **[Issues](https://github.com/duanju9/yishi/issues)** —— 11 条，每条都写了验收标准
