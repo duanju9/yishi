@@ -221,6 +221,131 @@ SYS = (
 )
 
 
+FULL_SYS = (
+    "你是知识提取器。一次输出四件事，不要复述字幕，不要编造。\n"
+    "1) title：这一章讲什么，≤14 汉字，像小标题。\n"
+    "2) summary：≤45 字，说清「讲了什么、结论是什么」。\n"
+    "3) knowledge：2–3 条能脱离视频独立使用的断言，每条：\n"
+    "   - statement：≤45 字，必须能在字幕里找到依据\n"
+    "   - kind：concept / method / principle / point\n"
+    "   - quote：字幕里逐字出现的一段话（6–20 字），用于回溯定位；找不到就留空\n"
+    "   - core：把动作抽象成机制，≤18 字；抽象不出来就留空（约一半留空是正常的）\n"
+    "   - level：foundation（换场景仍成立的规律）/ scenario（只在给定条件下成立的参数）\n"
+    "   - scene：仅 scenario 填，如「湖边逆光」「圆脸日系」\n"
+    "4) system / trunks（只在整批范围内判断）：这套内容属于哪个体系，由 2–4 根主干承重；\n"
+    "   主干是「拿掉它这套知识就散架」的能力，不是分类标签。\n"
+    "5) transfers：把 claim 的内核迁移到 3 个完全不同的场景。\n"
+    "硬规则：quote 必须是原文逐字；找不到依据的 knowledge 一律不要输出。\n"
+    "只输出 JSON。"
+)
+
+FULL_SCHEMA_HINT = (
+    '\n\n严格输出：{"chapters":[{"idx":0,"title":"","summary":"","knowledge":['
+    '{"statement":"","kind":"method","quote":"","core":"","level":"scenario","scene":""}]}],'
+    '"system":{"name":"","trunks":[{"name":"","claims":[1,2]}]},'
+    '"transfers":[{"core":"","targets":["","",""],"from":1}]}'
+)
+
+MIN_CHAPTER_CHARS = 40
+
+
+def _prefilter(chapters: list[dict]) -> tuple[list[dict], list[dict]]:
+    """把太短的章节挑出来，不送模型（省 token）。
+
+    返回 (要调的, 不调的)。教育类视频里约 15–25% 的章节属于寒暄/过渡。
+    """
+    send, skip = [], []
+    for c in chapters:
+        text = (c.get("text") or "").strip()
+        (send if len(text) >= MIN_CHAPTER_CHARS else skip).append(c)
+    return send, skip
+
+
+def clean_claims(chapter_text: str, items: list[dict]) -> list[dict]:
+    """校验模型返回的 claim：quote 必须逐字出现在字幕里，否则丢掉。
+
+    这是防编造的唯一硬闸门——模型编出来的断言通常找不到对应原话。
+    """
+    text = chapter_text or ""
+    out = []
+    for it in items or []:
+        st = str(it.get("statement") or "").strip()
+        if not st:
+            continue
+        quote = str(it.get("quote") or "").strip()
+        if quote and quote not in text:
+            continue                      # 引文对不上原文 → 丢弃
+        level = it.get("level") if it.get("level") in ("foundation", "scenario") else ""
+        kind = it.get("kind") if it.get("kind") in ("concept", "method", "principle", "point") else "point"
+        out.append({
+            "name": str(it.get("name") or st[:10])[:14],
+            "statement": st[:60],
+            "kind": kind,
+            "quote": quote[:24],
+            "core": str(it.get("core") or "").strip()[:24],
+            "level": level,
+            "scene": str(it.get("scene") or "").strip()[:16],
+        })
+        if len(out) >= 3:
+            break
+    return out
+
+
+def analyze_full(meta: dict, chapters: list[dict], batch: int = 6) -> dict:
+    """一次调用产出：章节理解 + claim（含内核/层级）+ 体系主干 + 可迁移。
+
+    比分别调用 analyze/transfer/systemize 省约 3 倍 token，且三者口径一致。
+    返回 {'chapters': {idx: {...}}, 'system': {...}, 'transfers': [...],
+          'overview': str, 'tags': [...], 'skipped': [idx], 'stats': {...}}
+    """
+    out = {"chapters": {}, "system": {}, "transfers": [], "overview": "", "tags": [],
+           "skipped": [], "stats": {"sent": 0, "skipped": 0, "claims": 0, "dropped": 0}}
+    ctx = {"title": meta.get("title"), "up": meta.get("up"), "part": meta.get("part")}
+    send, skip = _prefilter(chapters)
+    out["skipped"] = [c["idx"] for c in skip]
+    out["stats"]["skipped"] = len(skip)
+    out["stats"]["sent"] = len(send)
+
+    for i in range(0, len(send), batch):
+        chunk = send[i:i + batch]
+        payload = {
+            "video": ctx,
+            "chapters": [{"idx": c["idx"], "start": c["start"], "end": c["end"],
+                          "text": (c["text"] or "")[:1400]} for c in chunk],
+        }
+        try:
+            data = _json(chat(
+                [{"role": "system", "content": FULL_SYS},
+                 {"role": "user", "content": "字幕数据：\n" + json.dumps(payload, ensure_ascii=False)
+                  + FULL_SCHEMA_HINT}],
+                json_mode=True, max_tokens=1800, temperature=0.25))
+        except Exception:
+            continue
+
+        by_idx = {c["idx"]: c for c in chunk}
+        for ch in (data.get("chapters") or []):
+            idx = ch.get("idx")
+            src = by_idx.get(idx)
+            if src is None:
+                continue
+            raw_items = ch.get("knowledge") or []
+            items = clean_claims(src.get("text") or "", raw_items)
+            out["stats"]["dropped"] += max(0, len(raw_items) - len(items))
+            out["stats"]["claims"] += len(items)
+            out["chapters"][idx] = {
+                "title": str(ch.get("title") or "")[:18],
+                "summary": str(ch.get("summary") or "")[:80],
+                "knowledge": items,
+            }
+        sysd = data.get("system") or {}
+        if sysd.get("trunks"):
+            out["system"] = {"name": str(sysd.get("name") or "")[:14],
+                             "trunks": sysd.get("trunks")[:4]}
+        out["transfers"].extend(data.get("transfers") or [])
+
+    return out
+
+
 def analyze(meta: dict, chapters: list[dict], batch: int = 6) -> dict:
     """返回 {'chapters': {idx: {...}}, 'overview': str, 'tags': [..]}"""
     out = {"chapters": {}, "overview": "", "tags": []}

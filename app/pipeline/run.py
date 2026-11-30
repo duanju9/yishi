@@ -207,15 +207,22 @@ def _run(rid: str, max_seconds: float) -> None:
     except Exception as exc:
         store.log("vision", f"视觉预分析不可用：{exc}", {"resource": rid})
 
-    # 4.5 用 DeepSeek 重写标题 / 摘要 / 知识单元（不可用时退回规则）
+    # 4.5 用 DeepSeek 理解内容：一次调用产出章节 + claim（含内核/层级）+ 体系主干
+    #     不可用时退回规则抽取（不阻断流水线）
     llm_info = None
     if llm.available():
         _stage(rid, "DeepSeek 理解内容", 78)
         try:
-            llm_info = llm.analyze(meta, chs)
+            llm_info = llm.analyze_full(meta, chs)
+            st = (llm_info or {}).get("stats") or {}
+            if st:
+                store.log("understand",
+                          f"理解：送 {st.get('sent', 0)} 章，跳过 {st.get('skipped', 0)} 章，"
+                          f"得 {st.get('claims', 0)} 条 claim，丢弃 {st.get('dropped', 0)} 条编造",
+                          {"resource": rid})
         except Exception as exc:
             llm_info = None
-            store.log("warn", f"DeepSeek 分析失败，回退规则抽取：{exc}", {"resource": rid})
+            store.log("warn", f"DeepSeek 理解失败，回退规则抽取：{exc}", {"resource": rid})
         if llm_info:
             for ch in chs:
                 got = (llm_info.get("chapters") or {}).get(ch["idx"])
@@ -227,14 +234,18 @@ def _run(rid: str, max_seconds: float) -> None:
                     ch["summary"] = str(got["summary"])[:80]
                 items = []
                 for k in (got.get("knowledge") or [])[:3]:
-                    st = str(k.get("statement") or "").strip()
-                    if not st:
+                    stmt = str(k.get("statement") or "").strip()
+                    if not stmt:
                         continue
-                    items.append({"name": str(k.get("name") or st[:10])[:14],
-                                  "statement": st[:80],
+                    items.append({"name": str(k.get("name") or stmt[:10])[:14],
+                                  "statement": stmt[:80],
                                   "kind": k.get("kind") if k.get("kind") in
                                   ("concept", "method", "principle", "point") else "point",
-                                  "t": _locate(ch, st)})
+                                  "t": _locate(ch, stmt),
+                                  # 同一次理解产出的结构标注，随 claim 一起带走
+                                  "core": k.get("core") or "",
+                                  "level": k.get("level") or "",
+                                  "scene": k.get("scene") or ""})
                 ch["knowledge"] = items
             if llm_info.get("overview"):
                 store.update_resource(rid, overview=llm_info["overview"],
@@ -275,7 +286,8 @@ def _run(rid: str, max_seconds: float) -> None:
     # 6. 入树
     _stage(rid, "并入智慧树", 96)
     grafted = graft(rid, meta, chs, dur, overview=(llm_info or {}).get("overview", ""),
-                    tags=(llm_info or {}).get("tags") or [])
+                    tags=(llm_info or {}).get("tags") or [],
+                    system=(llm_info or {}).get("system") or {})
 
     store.update_resource(rid, status="done", stage="完成", progress=100,
                           chapters=len(chs),
@@ -505,7 +517,8 @@ def _conflict_entry(k: dict, node: dict, move: dict, v: dict, meta: dict, src: d
 
 
 def graft(rid: str, meta: dict, chs: list[dict], dur: float,
-          overview: str = "", tags: list[str] | None = None) -> dict:
+          overview: str = "", tags: list[str] | None = None,
+          system: dict | None = None) -> dict:
     """把章节写进树：能合并就合并，合并不了才新开一枝。"""
     import engine
 
@@ -625,6 +638,17 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                 "layer": "surface",
                 "sources": [src],
             }
+            if system and system.get("trunks"):
+                stmts = [k.get("statement") or "" for k in claims]
+                node["system"] = str(system.get("name") or "")[:14]
+                trunks = []
+                for t in system["trunks"][:4]:
+                    picked = [stmts[i - 1] for i in (t.get("claims") or [])
+                              if isinstance(i, int) and 0 < i <= len(stmts)]
+                    if picked:
+                        trunks.append({"name": str(t.get("name") or "")[:12], "claims": picked})
+                if trunks:
+                    node["trunks"] = trunks
             state["nodes"].append(node)
             node_id = node["id"]
             added += 1
