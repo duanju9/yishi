@@ -1,10 +1,10 @@
 {
  "recall_at_1": 0.6666666666666666,
- "recall_at_3": 0.6666666666666666,
+ "recall_at_3": 0.75,
  "n": 12,
  "covered": 11,
  "covered_recall_at_1": 0.7272727272727273,
- "covered_recall_at_3": 0.7272727272727273,
+ "covered_recall_at_3": 0.8181818181818182,
  "items": [
   {
    "query": "明天下午去咖啡店，想给朋友拍几张松弛自然的人像",
@@ -13,10 +13,24 @@
     "生活感",
     "窗边"
    ],
-   "hit1": true,
+   "hit1": false,
    "hit3": true,
    "has_source": true,
    "top": [
+    {
+     "kind": "foundation",
+     "statement": "把头发别到耳后或下巴轻靠手，是自然的小动作",
+     "t": 250.93,
+     "rid": "res_00df447592",
+     "frame": "/media/res_00df447592/frames/ch07_00258.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "如果你是和朋友家人或伴侣拍照。",
+     "t": 92.54,
+     "rid": "res_00df447592",
+     "frame": "/media/res_00df447592/frames/ch02_00091.jpg"
+    },
     {
      "kind": "scenario",
      "statement": "抱枕靠近自己可让坐姿更自然放松",
@@ -30,20 +44,6 @@
      "t": 0.0,
      "rid": "res_4b5b829962",
      "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "趴下并看向镜头，是咖啡店生活感照片的常用起始姿势",
-     "t": 31.43,
-     "rid": "res_c402967e2f",
-     "frame": "/media/res_c402967e2f/frames/ch00_00002.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "坐姿拍照不要完全正面朝前，整体微微侧向一边会更自然",
-     "t": 209.7,
-     "rid": "res_00df447592",
-     "frame": "/media/res_00df447592/frames/ch06_00212.jpg"
     }
    ],
    "gaps": []
@@ -79,13 +79,6 @@
      "t": 0.0,
      "rid": "res_798d829d6c",
      "frame": "/media/res_798d829d6c/frames/ch00_00022.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "趴下并看向镜头，是咖啡店生活感照片的常用起始姿势",
-     "t": 31.43,
-     "rid": "res_c402967e2f",
-     "frame": "/media/res_c402967e2f/frames/ch00_00002.jpg"
     }
    ],
    "gaps": []
@@ -101,6 +94,13 @@
    "hit3": true,
    "has_source": true,
    "top": [
+    {
+     "kind": "foundation",
+     "statement": "吃饱后拍空盘来展示吃完了",
+     "t": 14.03,
+     "rid": "res_722e8b6dfd",
+     "frame": "/media/res_722e8b6dfd/frames/ch00_00011.jpg"
+    },
     {
      "kind": "scenario",
      "statement": "拍食物时手机抬高、平行桌面，手放在桌上拍",
@@ -121,13 +121,6 @@
      "t": 0.0,
      "rid": "res_ceed9a0c25",
      "frame": "/media/res_ceed9a0c25/frames/ch00_00016.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "把碟子放在背景与主体成对角线并左上留白，是餐厅顶光经典拍法",
-     "t": 0.0,
-     "rid": "res_ceed9a0c25",
-     "frame": "/media/res_ceed9a0c25/frames/ch00_00016.jpg"
     }
    ],
    "gaps": []
@@ -144,6 +137,20 @@
    "has_source": false,
    "top": [
     {
+     "kind": "foundation",
+     "statement": "半夜通知应先打单位值班座机，而非私人手机号。",
+     "t": 81.23,
+     "rid": "res_e99105d1d5",
+     "frame": "/media/res_e99105d1d5/frames/ch02_00064.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "座机、应急手机、短信三轮联系不通，就立刻上报，不许自己扛着。",
+     "t": 220.02,
+     "rid": "res_e99105d1d5",
+     "frame": "/media/res_e99105d1d5/frames/ch06_00206.jpg"
+    },
+    {
      "kind": "scenario",
      "statement": "拍雪山时后退两步、放大三倍焦距并把手机放低，可让雪山显得近在咫尺",
      "t": 0.0,
@@ -156,20 +163,6 @@
      "t": 0.0,
      "rid": "res_722e8b6dfd",
      "frame": "/media/res_722e8b6dfd/frames/ch00_00011.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "退后一步、降低45度并切人像两倍，可虚化背景突出主体",
-     "t": 0.0,
-     "rid": "res_ceed9a0c25",
-     "frame": "/media/res_ceed9a0c25/frames/ch00_00016.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "把碟子放在背景与主体成对角线并左上留白，是餐厅顶光经典拍法",
-     "t": 0.0,
-     "rid": "res_ceed9a0c25",
-     "frame": "/media/res_ceed9a0c25/frames/ch00_00016.jpg"
     }
    ],
    "gaps": []
@@ -185,6 +178,20 @@
    "has_source": true,
    "top": [
     {
+     "kind": "foundation",
+     "statement": "拍正面时歪头、拍侧面时抬腿、拍背面时甩头发，能制造动态感",
+     "t": 0.0,
+     "rid": "res_6d1edd00c8",
+     "frame": "/media/res_6d1edd00c8/frames/ch00_00001.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "如果是和好友伴侣或爱人合照，可以稍微向对方靠近，或把手轻轻搭在对方手臂或腿上，这样照片里的连接感会更柔和，也更自然。",
+     "t": 103.18,
+     "rid": "res_00df447592",
+     "frame": "/media/res_00df447592/frames/ch03_00140.jpg"
+    },
+    {
      "kind": "scenario",
      "statement": "低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长",
      "t": 0.0,
@@ -197,20 +204,6 @@
      "t": 30.01,
      "rid": "res_b415cbe723",
      "frame": "/media/res_b415cbe723/frames/ch00_00002.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "全身坐姿让拍摄者站侧面45度、人放三分线、近镜头腿伸直更显瘦",
-     "t": 10.0,
-     "rid": "res_dd92c1ea01",
-     "frame": "/media/res_dd92c1ea01/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "坐姿拍照不要完全正面朝前，整体微微侧向一边会更自然",
-     "t": 209.7,
-     "rid": "res_00df447592",
-     "frame": "/media/res_00df447592/frames/ch06_00212.jpg"
     }
    ],
    "gaps": []
@@ -225,25 +218,25 @@
    "has_source": true,
    "top": [
     {
+     "kind": "foundation",
+     "statement": "你有没有发现有些女人拍照时看起来自然又优雅，但镜头一对准我们，我们就突然不知道该怎么摆放自己，手该放哪里，该怎么站。",
+     "t": 0.0,
+     "rid": "res_00df447592",
+     "frame": "/media/res_00df447592/frames/ch00_00023.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "鱼死得多了，大概就能知道原因，从而积累养鱼经验。",
+     "t": 90.03,
+     "rid": "res_359c8b67e3",
+     "frame": "/media/res_359c8b67e3/frames/ch01_00070.jpg"
+    },
+    {
      "kind": "scenario",
      "statement": "拍单人照的时候，也是我们最容易想太多的时候，手该放哪里，该怎么站，要不要笑，很快就会让人感到不知所措。",
      "t": 58.28,
      "rid": "res_00df447592",
      "frame": "/media/res_00df447592/frames/ch01_00050.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "坐姿拍照不要完全正面朝前，整体微微侧向一边会更自然",
-     "t": 209.7,
-     "rid": "res_00df447592",
-     "frame": "/media/res_00df447592/frames/ch06_00212.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "站姿拍照让拍摄者离两米、手机放胸前、脚底贴边，再膝盖微屈斜侧向前",
-     "t": 40.01,
-     "rid": "res_dd92c1ea01",
-     "frame": "/media/res_dd92c1ea01/frames/ch01_00041.jpg"
     },
     {
      "kind": "scenario",
@@ -267,6 +260,20 @@
    "has_source": true,
    "top": [
     {
+     "kind": "foundation",
+     "statement": "构图时避免线条或树枝穿过人物头顶，否则画面不协调",
+     "t": 0.0,
+     "rid": "res_850d4ba177",
+     "frame": "/media/res_850d4ba177/frames/ch00_00002.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "构图时在人物眼神前方留出空间，画面才有呼吸感、不堵",
+     "t": 0.0,
+     "rid": "res_850d4ba177",
+     "frame": "/media/res_850d4ba177/frames/ch00_00002.jpg"
+    },
+    {
      "kind": "scenario",
      "statement": "退后一步、降低45度并切人像两倍，可虚化背景突出主体",
      "t": 0.0,
@@ -279,20 +286,6 @@
      "t": 120.04,
      "rid": "res_65ef73c1ec",
      "frame": "/media/res_65ef73c1ec/frames/ch01_00093.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "中机位拍半身：相机与胸部平齐，眼睛卡三分线更亲切自然",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
     }
    ],
    "gaps": []
@@ -300,41 +293,34 @@
   {
    "query": "怎么把人物拍得不那么僵硬",
    "keys": [
+    "僵硬",
     "自然",
-    "松弛",
-    "紧"
+    "松弛"
    ],
-   "hit1": false,
-   "hit3": false,
+   "hit1": true,
+   "hit3": true,
    "has_source": true,
    "top": [
+    {
+     "kind": "foundation",
+     "statement": "通常都有一点轻微倾斜或放松姿态，而不是完全笔直的站着站直，但保持肩膀放松，让整个人被提起来但不僵硬。",
+     "t": 179.23,
+     "rid": "res_00df447592",
+     "frame": "/media/res_00df447592/frames/ch05_00198.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "尽量不要站得太僵硬，也不要和身边的人太分离，整体微微靠近姿态放松一点，或和旁边的人有短暂互动，照片会立刻变得更温暖，也更不费力。",
+     "t": 103.18,
+     "rid": "res_00df447592",
+     "frame": "/media/res_00df447592/frames/ch03_00140.jpg"
+    },
     {
      "kind": "scenario",
      "statement": "拍全身用两倍焦距拉近，把人物放在三分线上，可兼顾人与景的比例",
      "t": 0.0,
      "rid": "res_798d829d6c",
      "frame": "/media/res_798d829d6c/frames/ch00_00022.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "拍单人照的时候，也是我们最容易想太多的时候，手该放哪里，该怎么站，要不要笑，很快就会让人感到不知所措。",
-     "t": 58.28,
-     "rid": "res_00df447592",
-     "frame": "/media/res_00df447592/frames/ch01_00050.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "垂直三分线拍人像，人物朝右放左三分线，朝左放右三分线",
-     "t": 120.04,
-     "rid": "res_65ef73c1ec",
-     "frame": "/media/res_65ef73c1ec/frames/ch01_00093.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
     }
    ],
    "gaps": []
@@ -355,27 +341,6 @@
      "t": 270.1,
      "rid": "res_00df447592",
      "frame": "/media/res_00df447592/frames/ch07_00258.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "拍单人照的时候，也是我们最容易想太多的时候，手该放哪里，该怎么站，要不要笑，很快就会让人感到不知所措。",
-     "t": 58.28,
-     "rid": "res_00df447592",
-     "frame": "/media/res_00df447592/frames/ch01_00050.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "中机位拍半身：相机与胸部平齐，眼睛卡三分线更亲切自然",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
     }
    ],
    "gaps": []
@@ -392,6 +357,20 @@
    "has_source": true,
    "top": [
     {
+     "kind": "foundation",
+     "statement": "如果是和好友伴侣或爱人合照，可以稍微向对方靠近，或把手轻轻搭在对方手臂或腿上，这样照片里的连接感会更柔和，也更自然。",
+     "t": 103.18,
+     "rid": "res_00df447592",
+     "frame": "/media/res_00df447592/frames/ch03_00140.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "拍正面时歪头、拍侧面时抬腿、拍背面时甩头发，能制造动态感",
+     "t": 0.0,
+     "rid": "res_6d1edd00c8",
+     "frame": "/media/res_6d1edd00c8/frames/ch00_00001.jpg"
+    },
+    {
      "kind": "scenario",
      "statement": "低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长",
      "t": 0.0,
@@ -404,20 +383,6 @@
      "t": 30.01,
      "rid": "res_b415cbe723",
      "frame": "/media/res_b415cbe723/frames/ch00_00002.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "全身坐姿让拍摄者站侧面45度、人放三分线、近镜头腿伸直更显瘦",
-     "t": 10.0,
-     "rid": "res_dd92c1ea01",
-     "frame": "/media/res_dd92c1ea01/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "拍坐姿时把身体重心贴近画面底部，人不会显得飘在空中",
-     "t": 30.01,
-     "rid": "res_850d4ba177",
-     "frame": "/media/res_850d4ba177/frames/ch00_00002.jpg"
     }
    ],
    "gaps": []
@@ -434,32 +399,25 @@
    "has_source": true,
    "top": [
     {
+     "kind": "foundation",
+     "statement": "搞定了，这样缸里干净多了。",
+     "t": 35.72,
+     "rid": "res_d6e4c6d1af",
+     "frame": "/media/res_d6e4c6d1af/frames/ch01_00024.jpg"
+    },
+    {
+     "kind": "foundation",
+     "statement": "没有过滤和水流时鱼不要太多，产生的有害物质才可被植物吸收干净。",
+     "t": 53.63,
+     "rid": "res_5f54a95fd8",
+     "frame": "/media/res_5f54a95fd8/frames/ch00_00000.jpg"
+    },
+    {
      "kind": "scenario",
      "statement": "无论新旧鱼缸，一般用水冲洗干净即可，无需特别消毒。",
      "t": 0.0,
      "rid": "res_32582115ed",
      "frame": "/media/res_32582115ed/frames/ch00_00002.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "中机位拍半身：相机与胸部平齐，眼睛卡三分线更亲切自然",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "拍雪山时后退两步、放大三倍焦距并把手机放低，可让雪山显得近在咫尺",
-     "t": 0.0,
-     "rid": "res_798d829d6c",
-     "frame": "/media/res_798d829d6c/frames/ch00_00022.jpg"
     }
    ],
    "gaps": []
@@ -481,27 +439,6 @@
      "t": 58.28,
      "rid": "res_00df447592",
      "frame": "/media/res_00df447592/frames/ch01_00050.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "低机位拍全身：相机与膝盖平齐仰拍，脚放画面底部更显腿长",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "中机位拍半身：相机与胸部平齐，眼睛卡三分线更亲切自然",
-     "t": 0.0,
-     "rid": "res_4b5b829962",
-     "frame": "/media/res_4b5b829962/frames/ch00_00001.jpg"
-    },
-    {
-     "kind": "scenario",
-     "statement": "拍雪山时后退两步、放大三倍焦距并把手机放低，可让雪山显得近在咫尺",
-     "t": 0.0,
-     "rid": "res_798d829d6c",
-     "frame": "/media/res_798d829d6c/frames/ch00_00022.jpg"
     }
    ],
    "gaps": []

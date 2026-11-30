@@ -1,14 +1,17 @@
 """接口契约测试（对着正在跑的服务）。
 
 服务没起就整体 skip，不让 CI 因为环境挂掉。
+换端口：`$env:YISHI_API="http://127.0.0.1:8913"` 再跑。
 """
 
 import json
+import os
+import urllib.error
 import urllib.request
 
 import pytest
 
-BASE = "http://127.0.0.1:8902"
+BASE = os.environ.get("YISHI_API", "http://127.0.0.1:8902")
 
 
 def _get(path, timeout=10):
@@ -108,3 +111,37 @@ def test_review_rejects_uncommitted_node():
     code, out = _post("/api/review", {"nodeId": "n_not_exist", "remembered": True})
     assert code == 200
     assert out.get("ok") is False
+
+
+def test_intent_returns_ordered_path_with_evidence():
+    """意图召回：每一步都要有证据（秒/片段），且通用层不能排在它支撑的特化之后。"""
+    try:
+        code, out = _post("/api/intent", {"query": "明天下午去咖啡店，想给朋友拍几张松弛自然的人像"})
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            pytest.skip("服务是旧版本，还没有 /api/intent")
+        raise
+    assert code == 200 and out.get("steps"), out
+    assert "intent" in out and isinstance(out["intent"]["tags"], list)
+    for s in out["steps"]:
+        assert {"kind", "statement", "evidence"} <= set(s), s
+        assert s["evidence"]["clip"].endswith("clip.mp4")
+        assert s["evidence"]["t"] >= 0
+    kinds = [s["kind"] for s in out["steps"]]
+    if "scenario" in kinds:
+        first_sc = kinds.index("scenario")
+        assert all(k == "foundation" for k in kinds[:first_sc]), kinds
+
+
+def test_variants_endpoint_shape():
+    try:
+        code, body = _get("/api/variants")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            pytest.skip("服务是旧版本，还没有 /api/variants")
+        raise
+    d = json.loads(body)
+    assert code == 200 and isinstance(d["items"], list)
+    for v in d["items"][:3]:
+        assert {"kind", "a", "b", "score"} <= set(v)
+        assert v["kind"] in ("same", "near")

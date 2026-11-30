@@ -107,9 +107,13 @@ def recall_intent(state: dict, query: str, rows: list[dict] | None = None,
         scored.append({"row": r, "score": round(score, 3), "scene_hits": scene_hits,
                        "sim": sim, "level": r.get("level") or "foundation"})
 
-    scenario = [s for s in scored if s["level"] == "scenario" and s["score"] > 0.08]
+    scenario = [s for s in scored if s["level"] == "scenario" and s["score"] > 0.12]
     foundation = [s for s in scored if s["level"] == "foundation"]
     scenario.sort(key=lambda s: -s["score"])
+    # 直接命中的通用层：场景标签命中，或说法就贴着这句话
+    direct_f = sorted([s for s in foundation
+                       if (s["scene_hits"] or s["sim"] >= 0.25) and s["score"] > 0.2],
+                      key=lambda s: -s["score"])
     f_by_id = {s["row"]["id"]: s for s in foundation}
 
     found_steps, sc_steps, seen, gaps = [], [], set(), []
@@ -144,7 +148,19 @@ def recall_intent(state: dict, query: str, rows: list[dict] | None = None,
         })
     # 通用层统一前置：掌握度越低越靠前，"先记规律，再看做法"
     found_steps.sort(key=lambda x: (x["mastery"], -x["score"]))
-    steps = found_steps + sc_steps
+    direct_steps = []
+    for s in direct_f[:2]:
+        r = s["row"]
+        if r["id"] in seen:
+            continue
+        seen.add(r["id"])
+        direct_steps.append({
+            "kind": "foundation", "id": r["id"], "statement": r["statement"],
+            "why": f"这句话本身就在讲这件事的规律（相近度 {s['sim']:.2f}）",
+            "score": s["score"], "mastery": _mastery(state, r.get("node_id")),
+            "scene_tags": r.get("scene_tags") or [],
+            "evidence": _evidence(r), "variants": vmap.get(r["id"], [])[:2]})
+    steps = found_steps + direct_steps + sc_steps
 
     if not scenario:
         for s in sorted(scored, key=lambda x: -x["score"])[:3]:
