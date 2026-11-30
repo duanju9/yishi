@@ -79,6 +79,40 @@ def _json(text: str) -> dict:
         raise
 
 
+SYSTEM_SYS = (
+    "你在给一条主题的若干陈述「分体系」。\n"
+    "规则：\n"
+    "1. 先起一个体系名（这个主题属于哪个知识体系，如「游戏关卡设计」），不超过 12 字。\n"
+    "2. 把陈述归成 2–4 根主干（trunk）——主干是承重的那几条能力，不是分类标签。\n"
+    "   主干名要能看出「解决什么问题」，不超过 10 字，比如「空间语言」「难度与节奏」。\n"
+    "3. 每条陈述必须归到某根主干下；一根主干至少 1 条。\n"
+    "4. 只输出 JSON。"
+)
+
+
+def systemize(title: str, claims: list[str]) -> dict:
+    """把一条主题的 claim 归成 体系 → 主干 → claim。"""
+    if len(claims) < 3:
+        return {}
+    body = f"主题：{title}\n陈述：\n" + "\n".join(f"{i+1}. {c}" for i, c in enumerate(claims))
+    try:
+        data = _json(chat([{"role": "system", "content": SYSTEM_SYS},
+                           {"role": "user", "content": body
+                            + '\n\n严格输出：{"system":"","trunks":[{"name":"","claims":[1,2]}]}'}],
+                          json_mode=True, max_tokens=600, temperature=0.2))
+    except Exception:
+        return {}
+    trunks = []
+    for t in (data.get("trunks") or [])[:4]:
+        idx = [int(i) - 1 for i in (t.get("claims") or []) if str(i).isdigit()]
+        idx = [i for i in idx if 0 <= i < len(claims)]
+        if idx:
+            trunks.append({"name": (t.get("name") or "")[:12], "claims": idx})
+    if not trunks:
+        return {}
+    return {"system": (data.get("system") or "").strip()[:14], "trunks": trunks}
+
+
 TRANSFER_SYS = (
     "你在判断一条知识的『可迁移性』。给它一个主题和它的若干陈述，回答三件事：\n"
     "- surface：这个内容表面上属于什么领域（比如「职场值班」），不超过 8 字\n"
