@@ -145,6 +145,24 @@
         <div class="dc-row"><b>内核</b><span class="hl">${esc(n.core)}</span></div>
         ${(n.transfers || []).length ? `<div class="dc-row"><b>可迁移</b><span>${n.transfers.map((t) => `<i>${esc(t)}</i>`).join('')}</span></div>` : ''}
       </div>` : ''}
+      <div class="dw-sec-h">这条对你有用吗</div>
+      <div class="dw-commit" data-node="${esc(n.id)}">
+        <div class="dc-agree">
+          ${[['yes', '认可'], ['partial', '部分'], ['no', '不认可']].map(([v, t]) =>
+        `<button data-agree="${v}" class="${(n.commitment && n.commitment.agree === v) ? 'on' : ''}">${t}</button>`).join('')}
+        </div>
+        <input class="dc-scn" placeholder="用在什么场景？比如：公司值班、线上故障" value="${esc((n.commitment && n.commitment.scenario) || '')}" />
+        <div class="dc-when">
+          ${['这周', '这个月', '说不好'].map((t) =>
+          `<button data-when="${t}" class="${(n.commitment && n.commitment.when === t) ? 'on' : ''}">${t}</button>`).join('')}
+        </div>
+        <button class="dc-save">记下来</button>
+        <div class="dc-state">${n.commitment
+          ? `已表态 · ${(n.commitment.reminders || []).length} 次提醒${(n.commitment.reminders || []).length
+            ? '：' + n.commitment.reminders.map((r) => r.at.slice(5)).join(' / ') : ''}`
+          : '认可 + 场景 + 时间 → 到期提醒你用一次，内化后自动停'}</div>
+        ${n.commitment ? `<a class="dc-ics" href="/api/calendar.ics" target="_blank">加入手机日历 →</a>` : ''}
+      </div>
       <div class="dw-sec-h">可以照着做的</div>
       ${(n.moves || []).map((m) => `<div class="dw-move${m.status === 'conflict' ? ' conflicted' : ''}">${esc(m.t)}${m.why ? `<em>${esc(m.why)}</em>` : ''}${(m.support || 0) > 1 ? `<span class="dw-supp">${m.support} 个来源说同一件事</span>` : ''}</div>`).join('')}
       ${(n.conflicts || []).length ? `<div class="dw-sec-h" style="color:#f5b455">两种说法 · 你来定</div>
@@ -174,6 +192,30 @@
     $('#drawer').querySelectorAll('[data-use]').forEach((b) =>
       b.addEventListener('click', () => useNode(b.dataset.use, b.dataset.kind || 'used')));
     $('#dw-close').addEventListener('click', closeDrawer);
+
+    // 认可 / 场景 / 提醒
+    const box = $('#drawer').querySelector('.dw-commit');
+    if (box) {
+      let agree = (S.nodes.find((x) => x.id === box.dataset.node) || {}).commitment?.agree || 'yes';
+      let when = (S.nodes.find((x) => x.id === box.dataset.node) || {}).commitment?.when || '';
+      box.querySelectorAll('[data-agree]').forEach((b) => b.addEventListener('click', () => {
+        agree = b.dataset.agree;
+        box.querySelectorAll('[data-agree]').forEach((x) => x.classList.toggle('on', x === b));
+      }));
+      box.querySelectorAll('[data-when]').forEach((b) => b.addEventListener('click', () => {
+        when = b.dataset.when;
+        box.querySelectorAll('[data-when]').forEach((x) => x.classList.toggle('on', x === b));
+      }));
+      box.querySelector('.dc-save').addEventListener('click', async () => {
+        const scenario = box.querySelector('.dc-scn').value.trim();
+        const r = await api('/api/commitment', { nodeId: box.dataset.node, agree, scenario, when });
+        if (!r.ok) return toast(r.error || '失败', true);
+        toast(r.msg);
+        await loadState();
+        paintTree();
+        openDrawer(box.dataset.node);
+      });
+    }
 
     // 如果这个知识点来自真实视频，把它的画面和原话补进来
     api('/api/node/' + id).then((d) => {

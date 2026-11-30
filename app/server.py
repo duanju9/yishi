@@ -157,6 +157,20 @@ class Handler(BaseHTTPRequestHandler):
                 segs = [s for s in store.segments_of(rid) if s["id"] in want]
             self.send_json({"knowledge": kn, "segments": segs, "resource": res})
             return
+        if path == "/api/reminders":
+            st = self.state()
+            self.send_json({"due": engine.due_reminders(st)})
+            return
+        if path == "/api/calendar.ics":
+            body = engine.calendar_ics(self.state()).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/calendar; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Disposition", 'inline; filename="yishi.ics"')
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path == "/api/events":
             self.send_json({"items": store.events(int(qs.get("n", ["40"])[0]))})
             return
@@ -216,6 +230,18 @@ class Handler(BaseHTTPRequestHandler):
                               body.get("note") or "", body.get("kind") or "manual")
             store.log("evidence", f"知识状态更新为 {body.get('mastery')}", {"knowledge": kid})
             self.send_json({"ok": True})
+            return
+        if path == "/api/commitment":
+            res = engine.set_commitment(self.state(), body.get("nodeId", ""),
+                                        body.get("agree") or "yes",
+                                        body.get("scenario") or "",
+                                        body.get("when") or "",
+                                        body.get("note") or "")
+            self.send_json(res)
+            return
+        if path == "/api/reminders/done":
+            self.send_json(engine.complete_reminder(self.state(), body.get("nodeId", ""),
+                                                    int(body.get("stage") or 1)))
             return
         if path == "/api/tasks":
             try:

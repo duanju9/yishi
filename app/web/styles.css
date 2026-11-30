@@ -675,3 +675,20 @@ body.notrans, body.notrans *{transition:none!important;animation:none!important}
 .dc-row span.hl{color:var(--jade)}
 .dc-row i{display:inline-block;font-style:normal;font-size:10.5px;color:var(--dim);
   border:1px solid var(--line);border-radius:20px;padding:1px 8px;margin:0 5px 4px 0}
+
+/* 抽屉：认可 / 场景 / 提醒 */
+.dw-commit{border:1px solid rgba(245,180,85,.2);border-radius:11px;padding:12px;background:rgba(245,180,85,.045);margin-bottom:6px}
+.dc-agree,.dc-when{display:flex;gap:6px;flex-wrap:wrap}
+.dc-agree button,.dc-when button{font-size:11px;padding:5px 11px;border-radius:7px;border:1px solid var(--line);
+  color:var(--dim);background:rgba(255,255,255,.02);transition:all .18s}
+.dc-agree button.on{color:#2a1a05;background:var(--amber);border-color:transparent;font-weight:600}
+.dc-when button.on{color:var(--txt);border-color:rgba(245,180,85,.5);background:rgba(245,180,85,.12)}
+.dc-scn{width:100%;margin:8px 0;height:32px;border-radius:8px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);color:var(--txt);font-size:11.5px;padding:0 10px;outline:0}
+.dc-scn:focus{border-color:rgba(245,180,85,.45)}
+.dc-save{margin-top:8px;width:100%;height:30px;border-radius:8px;border:1px solid rgba(245,180,85,.35);
+  background:rgba(245,180,85,.12);color:var(--amber);font-size:11.5px;font-weight:550}
+.dc-save:hover{background:rgba(245,180,85,.2)}
+.dc-state{margin-top:8px;font-size:10px;color:var(--faint);line-height:1.6}
+.dc-ics{display:inline-block;margin-top:6px;font-size:10.5px;color:var(--jade);text-decoration:none;
+  border-bottom:1px solid rgba(111,227,196,.35)}

@@ -880,7 +880,110 @@ def decay(state: dict) -> dict:
     return {"cooled": cooled}
 
 
-# ---------------------------------------------------------------- health
+# ---------------------------------------------------------------- 认可 / 场景 / 提醒
+
+# 三次提醒的间隔（天）。内化之后自动停。
+REMIND_DAYS = [2, 9, 30]
+
+
+def set_commitment(state: dict, node_id: str, agree: str = "yes",
+                   scenario: str = "", when: str = "", note: str = "") -> dict:
+    """用户对一条知识表态：认不认可、打算在什么场景用、什么时候提醒。
+
+    agree: yes / partial / no —— 不认可的知识不排提醒，但保留（可能只是不适合你）
+    """
+    node = next((n for n in state["nodes"] if n["id"] == node_id), None)
+    if not node:
+        return {"ok": False, "error": "没有这个知识点"}
+    agree = agree if agree in ("yes", "partial", "no") else "yes"
+    now = time.time()
+    reminders = []
+    if agree != "no" and node.get("mastery", 0) < 68:
+        for i, d in enumerate(REMIND_DAYS):
+            reminders.append({
+                "at": time.strftime("%Y-%m-%d", time.localtime(now + d * 86400)),
+                "done": False, "stage": i + 1,
+            })
+    node["commitment"] = {
+        "agree": agree, "scenario": (scenario or "")[:60],
+        "when": (when or "")[:40], "note": (note or "")[:120],
+        "at": now_iso(), "reminders": reminders,
+    }
+    # 认可度微调掌握度：认可+4，部分+1，不认可-5（但不删）
+    delta = {"yes": 4, "partial": 1, "no": -5}[agree]
+    node["mastery"] = max(0, min(100, node.get("mastery", 0) + delta))
+    node["layer"] = layer_of(node["mastery"])
+    state.setdefault("events", []).insert(0, {
+        "t": now_iso(), "type": "commit",
+        "text": f"《{clip(node.get('title'), 18)}》{ {'yes': '认可', 'partial': '部分认可', 'no': '不认可'}[agree] }"
+                + (f"，场景：{clip(scenario, 16)}" if scenario else "")
+                + (f"，排了 {len(reminders)} 次提醒" if reminders else ""),
+    })
+    save_state(state)
+    return {"ok": True, "node": node, "reminders": reminders,
+            "msg": "记下了" + ("，到时间会提醒你用一次" if reminders else "")}
+
+
+def due_reminders(state: dict) -> list[dict]:
+    """今天该提醒哪些。已内化（deep 层）的直接跳过。"""
+    today_s = today()
+    out = []
+    for n in state["nodes"]:
+        c = n.get("commitment") or {}
+        if not c or c.get("agree") == "no":
+            continue
+        if n.get("mastery", 0) >= 68:
+            continue
+        for r in c.get("reminders") or []:
+            if not r.get("done") and r.get("at", "9999") <= today_s:
+                out.append({"nodeId": n["id"], "title": n.get("title"),
+                            "scenario": c.get("scenario") or "", "at": r.get("at"),
+                            "stage": r.get("stage"), "essence": n.get("essence") or ""})
+    return out
+
+
+def complete_reminder(state: dict, node_id: str, stage: int) -> dict:
+    for n in state["nodes"]:
+        if n["id"] != node_id:
+            continue
+        for r in (n.get("commitment") or {}).get("reminders") or []:
+            if r.get("stage") == stage:
+                r["done"] = True
+        save_state(state)
+        return {"ok": True}
+    return {"ok": False}
+
+
+def calendar_ics(state: dict) -> str:
+    """把提醒导出成 .ics，手机日历可以直接订阅。"""
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YISHI//knowledge reminders//CN",
+             "CALSCALE:GREGORIAN", "X-WR-CALNAME:弈识 · 待用知识"]
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    for n in state["nodes"]:
+        c = n.get("commitment") or {}
+        if not c:
+            continue
+        for r in c.get("reminders") or []:
+            if r.get("done") or n.get("mastery", 0) >= 68:
+                continue
+            d = str(r.get("at", "")).replace("-", "")
+            if len(d) != 8:
+                continue
+            uid = f"{n['id']}-{r.get('stage')}@yishi.local"
+            summary = f"用一下：{clip(n.get('title') or '', 20)}"
+            desc = "场景：" + (c.get("scenario") or "未填写")
+            if c.get("when"):
+                desc += "\\n打算：" + c["when"]
+            if n.get("essence"):
+                desc += "\\n要点：" + n["essence"]
+            lines += [
+                "BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{d}", f"SUMMARY:{summary}",
+                f"DESCRIPTION:{desc}", "BEGIN:VALARM", "TRIGGER:-PT2H",
+                "ACTION:DISPLAY", f"DESCRIPTION:{summary}", "END:VALARM", "END:VEVENT",
+            ]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
 
 def health(state: dict) -> dict:
     nodes = state["nodes"]
