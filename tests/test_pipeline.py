@@ -148,3 +148,34 @@ def test_quality_decays_with_age():
     fresh = run.quality_of({"view": 100000, "pubdate": "2026-11-01"}, 3)
     old = run.quality_of({"view": 100000, "pubdate": "2020-01-01"}, 3)
     assert fresh > old
+
+
+def test_demo_chapter_does_not_overlap_parent():
+    """演示段要独占时间窗：父章被裁开，不能与演示段重叠。"""
+    chs = [{"idx": 0, "title": "讲解", "start": 0.0, "end": 48.0}]
+    cues = _cues([(0, 20, "讲解内容"), (40, 44, "中段两句"), (44, 48, "结尾两句话")])
+    pb = {"motion": [{"t": float(t), "y": 6.0} for t in range(0, 49)],
+          "motion_p95": 8.0}
+    out = run._demo_chapters(chs, pb, cues, min_gap=5.0)
+    demo = [c for c in out if c.get("kind") == "demo"]
+    assert len(demo) == 1, out
+    a, b = demo[0]["start"], demo[0]["end"]
+    for c in out:
+        if c.get("kind") == "demo":
+            continue
+        assert c["end"] <= a or c["start"] >= b, (
+            f"章节 {c['start']}–{c['end']} 和演示段 {a}–{b} 重叠了")
+
+
+def test_demo_chapter_keeps_total_coverage():
+    """裁开父章后，时间轴仍然被完整覆盖，不留空洞。"""
+    chs = [{"idx": 0, "title": "讲解", "start": 0.0, "end": 48.0}]
+    cues = _cues([(0, 20, "讲解内容"), (40, 44, "中段"), (44, 48, "结尾")])
+    pb = {"motion": [{"t": float(t), "y": 6.0} for t in range(0, 49)],
+          "motion_p95": 8.0}
+    out = run._demo_chapters(chs, pb, cues, min_gap=5.0)
+    out = sorted(out, key=lambda c: c["start"])
+    assert out[0]["start"] == pytest.approx(0.0)
+    assert out[-1]["end"] == pytest.approx(48.0)
+    for prev, cur in zip(out, out[1:]):
+        assert prev["end"] == pytest.approx(cur["start"]), "时间轴出现空洞或重叠"

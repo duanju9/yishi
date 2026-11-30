@@ -85,6 +85,25 @@ def _demo_chapters(chs: list[dict], pb: dict, cues: list[dict],
         vals = [m["y"] for m in motion if a <= m["t"] <= b]
         if not vals or sum(vals) / len(vals) < idle:
             continue  # 静止画面，不是演示
+        # 演示段要独占自己的时间窗：把父章里和它重叠的部分裁掉，
+        # 否则两个章节会在时间轴上重叠（章节 20–44 与演示 26–40 并存）。
+        trimmed = []
+        for ch in out:
+            s0, e0 = ch["start"], ch["end"]
+            if e0 <= a or s0 >= b:          # 完全不重叠
+                trimmed.append(ch)
+                continue
+            if s0 < a:                      # 左半段
+                left = dict(ch)
+                left["end"] = a
+                left["cues"] = [c for c in ch.get("cues") or [] if c["end"] <= a]
+                trimmed.append(left)
+            if e0 > b:                      # 右半段
+                right = dict(ch)
+                right["start"] = b
+                right["cues"] = [c for c in ch.get("cues") or [] if c["start"] >= b]
+                trimmed.append(right)
+        out = trimmed
         out.append({
             "idx": -1, "kind": "demo",
             "title": "演示（无讲解）",
@@ -582,7 +601,7 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                     claim = _claim(k, meta, src, why=v.get("why") or "", status="conflict")
                     claim["conflictWith"] = [_cid(move.get("t") or "")]
                     kept.append(claim)
-                    conflict_n += 1
+                    # 计数在下面的冲突记录处统一做，这里不重复 +1
                 else:
                     kept.append(_claim(k, meta, src))
             if not kept and not any(m.get("status") == "conflict" for m in kept):

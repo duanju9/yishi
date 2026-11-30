@@ -225,3 +225,25 @@ elation 漏判光圈冲突**：/2.8 vs /8 判成 unrelated。
    没有单一常量源。已写进 spec 的「已知限制」，改动风险高，暂不动。
 2. **`gate.py spec` 只查五段标题是否存在**，不查内容质量。
 3. **pre-commit 只跑 deps + tests**，不跑 spec / oss（AGENTS 第一条仍靠自觉）。
+
+---
+
+## 七、第三轮：spec 子 agent 的代码审查发现（已修）
+
+写 pipeline spec 的子 agent 在读代码时抓到两处**数据正确性**问题，都在真实数据上复现了：
+
+| 问题 | 现象 | 修复 |
+|---|---|---|
+| 演示段插入时不裁父章 | 父章 20–44 与演示 26–40 **时间重叠**；真实数据 12 章插入后变 14 章，其中一段被劈成两半但没有裁剪 | `_demo_chapters` 现在把重叠的父章裁成左右两段，并同步过滤 cues |
+| 冲突被计两次 | 新建节点路径上 `conflict_n += 1` 出现两处（构建 kept 时一次、记录 conflicts 时又一次），一条冲突返回 `conflicts=2` 而实际只存 1 条 | 删除构建阶段那次计数，只在真正写入冲突记录时计 |
+
+补了 2 条回归测试：`test_demo_chapter_does_not_overlap_parent`、`test_demo_chapter_keeps_total_coverage`。
+
+### 同一轮被指出、但判定为"不是 bug"的
+
+- **停顿 ≥2.2 秒并不必然切章**：`chapters.build` 的 cut 还要求当前章 `span > 25`。
+  这是有意的（避免开篇两句就切碎），已在 `docs/specs/chapterize.md` 里写清真实条件，
+  并把测试改成"由话题新颖度触发"的写法。
+- 类型注解与实际返回值不一致（`parse_ids` 标 2 元组、`graft` 标 `-> int`）、
+  `build()` 的 `duration` 参数未使用、`TITLE_HINTS/turn` 是死代码、`vision.probe` 的
+  `yavg` 与 `y` 同源——**质量问题，不是错误**，记在这里，下次动这些文件时一并清理。
