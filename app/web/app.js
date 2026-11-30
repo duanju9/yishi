@@ -53,15 +53,54 @@
   }
 
   /* ─────────────────────────────────────────── 树 */
+  function isNarrow() { return window.innerWidth <= 760; }
+
+  function paintTreeList() {
+    const host = $('#tree-list');
+    if (!host) return;
+    const by = {};
+    S.nodes.forEach((n) => { (by[n.branch] = by[n.branch] || []).push(n); });
+    host.innerHTML = S.branches.filter((b) => (by[b.id] || []).length).map((b) => {
+      const list = (by[b.id] || []).slice().sort((x, y) => (y.mastery || 0) - (x.mastery || 0));
+      return `<section class="tl-branch">
+        <header style="color:${esc(b.color)}">
+          <span class="tl-icon">${esc(b.icon || '·')}</span>
+          <b>${esc(b.name)}</b>
+          <em>${list.length} 点 · ${b.mastery || 0}%</em>
+        </header>
+        ${list.map((n) => `
+          <button class="tl-node" data-node="${esc(n.id)}">
+            <i style="background:${n.layer === 'surface' ? 'transparent' : esc(b.color)};border-color:${esc(b.color)};opacity:${n.layer === 'deep' ? 1 : n.layer === 'mid' ? .75 : .5}"></i>
+            <span class="tl-title">${esc(n.title)}</span>
+            <span class="tl-meta">${n.mastery || 0}%${(n.sources || []).length ? ' · ' + (n.sources || []).length + '源' : ''}</span>
+          </button>`).join('')}
+      </section>`;
+    }).join('');
+    host.querySelectorAll('[data-node]').forEach((el) =>
+      el.addEventListener('click', () => openDrawer(el.dataset.node)));
+  }
+
   function paintTree() {
-    if (!window.KTree) return;
-    window.KTree.render(S, { layer: layerFilter, onSelect: openDrawer, onHover: hoverTip, onMove: moveTip });
-    const lg = $('#legend');
-    lg.innerHTML = S.branches.filter((b) => b.id !== 'b_inbox').map((b) =>
-      `<span><i style="background:${esc(b.color)}"></i>${esc(b.name)}</span>`).join('') +
-      `<span style="margin-left:8px;opacity:.6">实心＝已下沉 · 虚线＝潜在关联</span>`;
+    const narrow = isNarrow();
+    const svg = $('#tree'), list = $('#tree-list'), lg = $('#legend');
+    if (narrow) {
+      if (svg) svg.style.display = 'none';
+      if (lg) lg.style.display = 'none';
+      if (list) list.style.display = 'block';
+      paintTreeList();
+    } else {
+      if (svg) svg.style.display = '';
+      if (lg) lg.style.display = '';
+      if (list) list.style.display = 'none';
+      if (window.KTree) window.KTree.render(S, { layer: layerFilter, onSelect: openDrawer, onHover: hoverTip, onMove: moveTip });
+      if (lg) {
+        lg.innerHTML = S.branches.filter((b) => b.id !== 'b_inbox').map((b) =>
+          `<span><i style="background:${esc(b.color)}"></i>${esc(b.name)}</span>`).join('') +
+          `<span style="margin-left:8px;opacity:.6">实心＝已下沉 · 虚线＝潜在关联</span>`;
+      }
+    }
     const cta = $('#eval-cta');
-    cta.classList.toggle('show', !(S.profile && S.profile.evalRounds));
+    if (cta) cta.classList.toggle('show', !(S.profile && S.profile.evalRounds));
   }
 
   function hoverTip(n) {
@@ -791,6 +830,11 @@
     });
     $('#modal-wrap').addEventListener('click', (e) => { if (e.target.id === 'modal-wrap') closeModal(); });
     addEventListener('hashchange', route);
+    let rt = null;
+    addEventListener('resize', () => {
+      clearTimeout(rt);
+      rt = setTimeout(() => { if (current === 'tree') paintTree(); }, 250);
+    });
   }
 
   async function boot() {
