@@ -61,6 +61,43 @@ def _pick_frame(clip: str, rid: str, idx: int, t: float, cuts: list[float],
     return name if r.get("ok") else None
 
 
+def _demo_chapters(chs: list[dict], pb: dict, cues: list[dict],
+                   min_gap: float = 5.0) -> list[dict]:
+    """把「没人说话但画面在动」的空白段单独成章。
+
+    教学视频里信息密度最高的往往是演示段：老师在操作，一句话不说。
+    以前这些段落被并进相邻章节，等于把它们藏起来了。
+    """
+    if not chs or len(cues) < 3:
+        return chs
+    gaps = []
+    for prev, cur in zip(cues, cues[1:]):
+        gap = cur["start"] - prev["end"]
+        if gap >= min_gap:
+            gaps.append((round(prev["end"], 1), round(cur["start"], 1)))
+    if not gaps:
+        return chs
+
+    motion = pb.get("motion") or []
+    idle = max(0.8, (pb.get("motion_p95") or 1.0) * 0.25)
+    out = list(chs)
+    for a, b in gaps:
+        vals = [m["y"] for m in motion if a <= m["t"] <= b]
+        if not vals or sum(vals) / len(vals) < idle:
+            continue  # 静止画面，不是演示
+        out.append({
+            "idx": -1, "kind": "demo",
+            "title": "演示（无讲解）",
+            "start": a, "end": b,
+            "summary": "这一段没有讲解，但画面一直在变——多半是操作或演示。",
+            "text": "", "keywords": [], "knowledge": [], "cues": [],
+        })
+    out.sort(key=lambda c: c["start"])
+    for i, c in enumerate(out):
+        c["idx"] = i
+    return out
+
+
 def process(rid: str, max_seconds: float = 420) -> None:
     try:
         _run(rid, max_seconds)
@@ -130,11 +167,14 @@ def _run(rid: str, max_seconds: float) -> None:
     _stage(rid, "预分析画面", 78)
     clip_cuts: list[float] = []
     picked: dict[int, list[dict]] = {}
+    vp = None
     try:
         from . import vision
         vp = vision.probe(clip)
         # 章节边界先对到镜头切点，再挑帧——否则每章第一帧可能还停在上一个画面
         chs = chap.snap(chs, [c["t"] for c in vp["cuts"]])
+        # 没人说话但画面在动的地方，单独成章（演示段现在被并进相邻章了）
+        chs = _demo_chapters(chs, vp, cues)
         vplan = vision.plan_with(vp, [{"title": c.get("title"), "start": c.get("start", 0.0),
                                        "end": c.get("end", dur)} for c in chs], budget=2)
         clip_cuts = [f["t"] for ch in vplan["chapters"] for f in ch["frames"]]
@@ -190,10 +230,24 @@ def _run(rid: str, max_seconds: float) -> None:
     for i, ch in enumerate(chs):
         frame = _pick_frame(clip, rid, i, ch["start"], clip_cuts, (picked.get(i) or [None])[0])
         ch["frame"] = frame
+        sb = None
+        if vp is not None:
+            try:
+                from . import vision
+                name = f"frames/sb_{ch['idx']:02d}.jpg"
+                r = vision.storyboard(clip, vp, ch["start"], ch["end"], max_frames=6,
+                                      dest=os.path.join(_dir(rid), name))
+                if r.get("ok"):
+                    sb = name
+            except Exception:
+                sb = None
         sid = store.add_segment(rid, ch["idx"], ch["title"], ch["start"], ch["end"],
-                                ch["summary"], ch["text"], ch["keywords"], frame)
+                                ch["summary"], ch["text"], ch["keywords"], frame, sb)
         ch["sid"] = sid
-        items = ch.get("knowledge") or extract.extract(ch, limit=3)
+        if ch.get("kind") == "demo":
+            items = []          # 演示段没有台词，不硬抽知识
+        else:
+            items = ch.get("knowledge") or extract.extract(ch, limit=3)
         for k in items:
             store.add_knowledge(rid, sid, k["name"], k["statement"], k["kind"], k["t"],
                                 ch["keywords"][:4], [meta.get("tname") or ""], None)

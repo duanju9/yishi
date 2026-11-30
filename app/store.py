@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS resources (
 CREATE TABLE IF NOT EXISTS segments (
   id TEXT PRIMARY KEY, resource_id TEXT, idx INTEGER,
   title TEXT, start REAL, end REAL, summary TEXT, text TEXT,
-  keywords TEXT, frame TEXT
+  keywords TEXT, frame TEXT, storyboard TEXT
 );
 
 CREATE TABLE IF NOT EXISTS knowledge (
@@ -150,18 +150,28 @@ def find_resource(bvid: str, page: int) -> dict | None:
 
 # ---------------------------------------------------------------- segments
 def add_segment(res: str, idx: int, title: str, start: float, end: float,
-                summary: str, text: str, keywords: list[str], frame: str | None) -> str:
+                summary: str, text: str, keywords: list[str], frame: str | None,
+                storyboard: str | None = None) -> str:
     sid = new_id("seg")
     with connect() as conn:
         conn.execute(
-            """INSERT INTO segments(id,resource_id,idx,title,start,end,summary,text,keywords,frame)
-               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO segments(id,resource_id,idx,title,start,end,summary,text,keywords,frame,storyboard)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
             (sid, res, idx, title, start, end, summary, text,
-             json.dumps(keywords, ensure_ascii=False), frame))
+             json.dumps(keywords, ensure_ascii=False), frame, storyboard))
     return sid
 
 
+def _ensure_segment_columns() -> None:
+    """老库补列：segments.storyboard。"""
+    with connect() as conn:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(segments)").fetchall()}
+        if cols and "storyboard" not in cols:
+            conn.execute("ALTER TABLE segments ADD COLUMN storyboard TEXT")
+
+
 def segments_of(rid: str) -> list[dict]:
+    _ensure_segment_columns()
     with connect() as conn:
         rows = conn.execute("SELECT * FROM segments WHERE resource_id=? ORDER BY idx", (rid,)).fetchall()
     out = []

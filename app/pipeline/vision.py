@@ -108,14 +108,21 @@ def probe(path: str, scdet: float = 0.30, width: int = 320) -> dict:
 
     ys = sorted(m["y"] for m in motion)
     p95 = ys[int(len(ys) * 0.95)] if ys else 1.0
+
+    # 按秒压缩：长视频逐帧列表太大，而且我们只需要秒级分辨率
+    by_sec: dict[int, list[float]] = {}
+    for m in motion:
+        by_sec.setdefault(int(m["t"]), []).append(m["y"])
+    per_sec = [{"t": float(s), "y": round(sum(v) / len(v), 2)} for s, v in sorted(by_sec.items())]
+
     return {
         "duration": round(dur, 2),
         "frames": len(frames),
         "cuts": strong[:120],
         "cut_count_raw": len(cuts),
         "freeze": sorted(set(freeze))[:40],
-        "motion": motion[:4000],
-        "motion_mean": round(sum(m["y"] for m in motion) / len(motion), 2) if motion else 0.0,
+        "motion": per_sec,
+        "motion_mean": round(sum(m["y"] for m in per_sec) / len(per_sec), 2) if per_sec else 0.0,
         "motion_p95": round(max(0.5, p95), 2),
     }
 

@@ -1,4 +1,4 @@
-﻿/* 知枝 · 前端 */
+/* 知枝 · 前端 */
 (function () {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -749,7 +749,10 @@
                 <h3>${esc(s.title)}</h3>
                 <span class="chap-range">${fmtTime(s.start)} – ${fmtTime(s.end)}</span>
               </div>
-              ${s.frame ? `<figure class="chap-shot"><img src="/media/${esc(r.id)}/${esc(s.frame)}" alt="" loading="lazy" /></figure>` : ''}
+              ${s.storyboard
+                ? `<figure class="chap-sb"><img src="/media/${esc(r.id)}/${esc(s.storyboard)}" alt="" loading="lazy" />
+                     <figcaption>分镜 · 一格一个镜头，格子宽度随时长</figcaption></figure>`
+                : (s.frame ? `<figure class="chap-shot"><img src="/media/${esc(r.id)}/${esc(s.frame)}" alt="" loading="lazy" /></figure>` : '')}
               <p class="chap-sum">${esc(s.summary)}</p>
               <div class="kn-list">
                 ${(byKn[s.id] || []).map((k) => `

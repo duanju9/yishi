@@ -714,3 +714,8 @@ body.notrans, body.notrans *{transition:none!important;animation:none!important}
 .dc-kind{display:flex;gap:6px;margin:6px 0 2px}
 .dc-kind button{font-size:11px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);color:var(--dim)}
 .dc-kind button.on{color:var(--violet);border-color:rgba(182,156,255,.45);background:rgba(182,156,255,.1)}
+
+/* 阅读器：分镜带 */
+.chap-sb{margin:10px 0 14px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#0a0c11}
+.chap-sb img{display:block;width:100%;height:auto}
+.chap-sb figcaption{font-size:9.5px;color:var(--faint);padding:6px 10px;border-top:1px solid var(--line);letter-spacing:.04em}
