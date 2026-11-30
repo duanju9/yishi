@@ -477,6 +477,13 @@ def recall(state: dict, query: str) -> dict:
         ts = best_timestamp(n, query)
         badge = "地基" if is_foundation else ("复习" if n.get("mastery", 0) >= 80 else "调用")
         for j, m in enumerate(picks):
+            # claim 级来源：优先用这条 claim 自己最高质量的来源与秒数
+            claim_srcs = [s for s in (m.get("sources") or []) if s.get("url")]
+            top_src = max(claim_srcs, key=lambda s: s.get("q") or 0) if claim_srcs else None
+            node_src = (n.get("sources") or [{}])[0]
+            src_url = (top_src or {}).get("url") or node_src.get("url")
+            src_up = (top_src or {}).get("up") or node_src.get("up")
+            src_t = (top_src or {}).get("t", (ts or {}).get("t", 0) if ts else 0)
             steps.append({
                 "nodeId": n["id"],
                 "nodeTitle": n.get("title"),
@@ -488,11 +495,13 @@ def recall(state: dict, query: str) -> dict:
                 "badge": badge if j == 0 else "要点",
                 "mastery": n.get("mastery", 0),
                 "layer": n.get("layer") or layer_of(n.get("mastery", 0)),
-                "source": {"title": (ts or {}).get("title") or (n.get("sources") or [{}])[0].get("title"),
-                           "up": (ts or {}).get("up") or (n.get("sources") or [{}])[0].get("up"),
-                           "url": (n.get("sources") or [{}])[0].get("url"),
-                           "at": timestamp_url((n.get("sources") or [{}])[0].get("url") or "", (ts or {}).get("t") or 0),
-                           "t": (ts or {}).get("t", 0),
+                "support": m.get("support") or len(claim_srcs) or 0,
+                "conflict": m.get("status") == "conflict",
+                "source": {"title": (ts or {}).get("title") or node_src.get("title"),
+                           "up": src_up,
+                           "url": src_url,
+                           "at": timestamp_url(src_url or "", src_t or 0),
+                           "t": src_t or 0,
                            "label": (ts or {}).get("label", "")},
             })
     steps = [s for s in steps if s.get("move")]

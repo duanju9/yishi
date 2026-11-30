@@ -309,6 +309,37 @@ def ensure_branch(state: dict, name: str) -> str:
     return bid
 
 
+def _cid(text: str) -> str:
+    return "c_" + hashlib.md5(text.encode("utf-8")).hexdigest()[:8]
+
+
+def _claim(k: dict, meta: dict, src: dict, why: str = "", status: str = "ok") -> dict:
+    """一条 claim：文本 + 支持它的所有来源。"""
+    return {
+        "cid": _cid(k["statement"]),
+        "t": k["statement"],
+        "why": why,
+        "t_sec": k["t"],
+        "from": meta.get("up") or "",
+        "q": src["quality"],
+        "status": status,
+        "sources": [{"up": meta.get("up") or "", "url": src["url"], "t": k["t"],
+                     "q": src["quality"]}],
+        "support": 1,
+    }
+
+
+def _attach(move: dict, meta: dict, src: dict, t: float) -> None:
+    """同一件事又出现了一次：只加来源，不新增 claim。"""
+    move.setdefault("cid", _cid(move.get("t") or ""))
+    srcs = move.setdefault("sources", [])
+    srcs.append({"up": meta.get("up") or "", "url": src["url"], "t": t, "q": src["quality"]})
+    move["support"] = len(srcs)
+    if src["quality"] > (move.get("q") or 0):
+        move["q"] = src["quality"]
+        move["from"] = meta.get("up") or ""
+
+
 def _relations(claims: list[dict], pool: list[tuple]) -> dict:
     """每条 claim 在候选池里的最佳对手 + 关系判定。pool = [(node, move)]"""
     plan = []
@@ -393,28 +424,55 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
             for i, k in enumerate(claims):
                 got = rel.get(i)
                 if not got:
-                    if len(best["moves"]) < 10:
-                        best["moves"].append({"t": k["statement"], "why": "", "t_sec": k["t"],
-                                              "from": meta.get("up") or "", "q": src["quality"]})
+                    if len(best["moves"]) < 12:
+                        best["moves"].append(_claim(k, meta, src))
                         merged += 1
                     continue
                 node, move, v = got
                 final = v.get("relation") or relation(k["statement"], move["t"])
                 if final == "same":
+                    _attach(move, meta, src, k["t"])
                     merged += 1
                 elif final == "conflict":
                     conflict_n += 1
+                    claim = _claim(k, meta, src, why=v.get("why") or "", status="conflict")
+                    claim["conflictWith"] = [_cid(move.get("t") or "")]
+                    if len(best["moves"]) < 12:
+                        best["moves"].append(claim)
                     best.setdefault("conflicts", [])
                     if len(best["conflicts"]) < 6:
                         best["conflicts"].append(_conflict_entry(k, node, move, v, meta, src))
-                elif len(best["moves"]) < 10:
-                    best["moves"].append({"t": k["statement"], "why": "", "t_sec": k["t"],
-                                          "from": meta.get("up") or "", "q": src["quality"]})
+                elif len(best["moves"]) < 12:
+                    best["moves"].append(_claim(k, meta, src))
                     merged += 1
             node_id = best["id"]
         else:
-            moves = [{"t": k["statement"], "why": "", "t_sec": k["t"],
-                      "from": meta.get("up") or "", "q": src["quality"]} for k in claims]
+            # 新节点之前先跟同枝已有 claim 对一遍：
+            # 已经说过的就不重复建 claim，只把来源挂上去（这才是压缩）
+            pool = [(n, m) for n in state["nodes"] if n.get("branch") == home
+                    for m in (n.get("moves") or []) if m.get("t")]
+            rel = _relations(claims, pool)
+            kept = []
+            for i, k in enumerate(claims):
+                got = rel.get(i)
+                if not got:
+                    kept.append(_claim(k, meta, src))
+                    continue
+                other, move, v = got
+                final = v.get("relation") or relation(k["statement"], move["t"])
+                if final == "same":
+                    _attach(move, meta, src, k["t"])
+                    merged += 1
+                elif final == "conflict":
+                    claim = _claim(k, meta, src, why=v.get("why") or "", status="conflict")
+                    claim["conflictWith"] = [_cid(move.get("t") or "")]
+                    kept.append(claim)
+                    conflict_n += 1
+                else:
+                    kept.append(_claim(k, meta, src))
+            if not kept and not any(m.get("status") == "conflict" for m in kept):
+                # 这一章没有新知识，全部并进已有 claim 了
+                continue
             node = {
                 "id": "n_" + hashlib.md5(f"{rid}{ch['idx']}".encode()).hexdigest()[:8],
                 "branch": branch,
@@ -425,7 +483,7 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                     [k for k in _title_words(meta.get("title") or "")]))[:10],
                 "triggers": [ch["title"], f"{meta.get('title', '')[:12]} {ch['title']}"]
                             + [f"我想{kw}" for kw in (tags or [])[:2]],
-                "moves": moves or [{"t": ch["summary"], "why": "", "from": meta.get("up") or ""}],
+                "moves": kept or [{"t": ch["summary"], "why": "", "from": meta.get("up") or ""}],
                 "prereq": [],
                 "mastery": 0,
                 "usedCount": 0,
@@ -436,10 +494,6 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
             state["nodes"].append(node)
             node_id = node["id"]
             added += 1
-            # 新节点也要跟同枝已有知识对一遍，矛盾照样标出来
-            pool = [(n, m) for n in state["nodes"] if n.get("branch") == home and n is not node
-                    for m in (n.get("moves") or []) if m.get("t")]
-            rel = _relations(claims, pool)
             for i, k in enumerate(claims):
                 got = rel.get(i)
                 if not got:

@@ -662,3 +662,7 @@ body.notrans, body.notrans *{transition:none!important;animation:none!important}
 .cf-a b,.cf-b b{display:block;font-size:9.5px;letter-spacing:.06em;color:var(--faint);font-weight:500;margin-bottom:2px}
 .cf-vs{font-size:9px;color:#f5b455;margin:6px 0;letter-spacing:.2em}
 .cf-why{font-size:10px;color:var(--faint);margin-top:7px}
+
+/* claim 级：多来源与冲突态 */
+.dw-supp{display:block;margin-top:6px;font-size:9.5px;color:var(--jade);letter-spacing:.04em}
+.dw-move.conflicted{border-left:2px solid rgba(245,180,85,.55);background:rgba(245,180,85,.055)}
