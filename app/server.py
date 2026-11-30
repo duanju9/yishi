@@ -1,4 +1,4 @@
-"""弈识 YISHI · 本地服务（stdlib）。
+﻿"""弈识 YISHI · 本地服务（stdlib）。
 
     python app/server.py --port 8902
 
@@ -236,12 +236,13 @@ class Handler(BaseHTTPRequestHandler):
                                         body.get("agree") or "yes",
                                         body.get("scenario") or "",
                                         body.get("when") or "",
+                                        body.get("kind") or "practical",
                                         body.get("note") or "")
             self.send_json(res)
             return
-        if path == "/api/reminders/done":
-            self.send_json(engine.complete_reminder(self.state(), body.get("nodeId", ""),
-                                                    int(body.get("stage") or 1)))
+        if path == "/api/review":
+            self.send_json(engine.review(self.state(), body.get("nodeId", ""),
+                                         bool(body.get("remembered"))))
             return
         if path == "/api/tasks":
             try:

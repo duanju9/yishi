@@ -692,3 +692,25 @@ body.notrans, body.notrans *{transition:none!important;animation:none!important}
 .dc-state{margin-top:8px;font-size:10px;color:var(--faint);line-height:1.6}
 .dc-ics{display:inline-block;margin-top:6px;font-size:10.5px;color:var(--jade);text-decoration:none;
   border-bottom:1px solid rgba(111,227,196,.35)}
+
+/* 复习提醒条 */
+.due-bar{display:none;margin:12px 0 4px;border:1px solid rgba(245,180,85,.25);border-radius:14px;
+  background:rgba(245,180,85,.06);padding:14px 16px}
+.due-bar.show{display:block}
+.db-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.db-head b{font-size:13px;color:var(--amber)}
+.db-head em{font-style:normal;font-size:10.5px;color:var(--faint)}
+.db-list{display:flex;flex-direction:column;gap:6px}
+.db-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.03);cursor:pointer}
+.db-item:hover{background:rgba(255,255,255,.06)}
+.db-kind{font-size:9px;padding:2px 7px;border-radius:20px;flex:0 0 auto;letter-spacing:.04em}
+.db-kind.practical{color:#2a1a05;background:var(--amber)}
+.db-kind.curiosity{color:var(--violet);border:1px solid rgba(182,156,255,.4)}
+.db-item b{font-size:12px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db-scn{font-size:10px;color:var(--faint);flex:0 0 auto;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db-btn{font-size:10.5px;padding:3px 10px;border-radius:7px;border:1px solid var(--line);color:var(--dim)}
+.db-btn.ok:hover{color:#0a1f1a;background:var(--jade);border-color:transparent}
+.db-btn.no:hover{color:var(--rose);border-color:rgba(255,143,163,.4)}
+.dc-kind{display:flex;gap:6px;margin:6px 0 2px}
+.dc-kind button{font-size:11px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);color:var(--dim)}
+.dc-kind button.on{color:var(--violet);border-color:rgba(182,156,255,.45);background:rgba(182,156,255,.1)}

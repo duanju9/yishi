@@ -880,108 +880,149 @@ def decay(state: dict) -> dict:
     return {"cooled": cooled}
 
 
-# ---------------------------------------------------------------- 认可 / 场景 / 提醒
+# ---------------------------------------------------------------- 认可 / 场景 / 复习
+#
+# 两类知识的遗忘速度不一样，复习间隔也不该一样：
+#   practical（马上用得上）：短间隔、多次，忘了立刻回到起点
+#   curiosity（想知道，暂时用不上）：长间隔、少次，别烦人
+REVIEW_SCHEDULE = {
+    "practical": [1, 3, 7, 15, 30],
+    "curiosity": [7, 30, 90],
+}
+KIND_LABEL = {"practical": "马上用得上", "curiosity": "想知道"}
 
-# 三次提醒的间隔（天）。内化之后自动停。
-REMIND_DAYS = [2, 9, 30]
+
+def _next_due(stage: int, kind: str) -> str | None:
+    plan = REVIEW_SCHEDULE.get(kind) or REVIEW_SCHEDULE["practical"]
+    if stage >= len(plan):
+        return None
+    return time.strftime("%Y-%m-%d", time.localtime(time.time() + plan[stage] * 86400))
 
 
-def set_commitment(state: dict, node_id: str, agree: str = "yes",
-                   scenario: str = "", when: str = "", note: str = "") -> dict:
-    """用户对一条知识表态：认不认可、打算在什么场景用、什么时候提醒。
+def set_commitment(state: dict, node_id: str, agree: str = "yes", scenario: str = "",
+                   when: str = "", kind: str = "practical", note: str = "") -> dict:
+    """表态 + 绑定场景 + 按知识类型排第一次复习。
 
-    agree: yes / partial / no —— 不认可的知识不排提醒，但保留（可能只是不适合你）
+    agree: yes / partial / no —— 不认可的知识不排复习，但保留（可能只是不适合你）
+    kind:  practical = 我很快要用上；curiosity = 想知道，暂时用不上
     """
     node = next((n for n in state["nodes"] if n["id"] == node_id), None)
     if not node:
         return {"ok": False, "error": "没有这个知识点"}
     agree = agree if agree in ("yes", "partial", "no") else "yes"
-    now = time.time()
-    reminders = []
-    if agree != "no" and node.get("mastery", 0) < 68:
-        for i, d in enumerate(REMIND_DAYS):
-            reminders.append({
-                "at": time.strftime("%Y-%m-%d", time.localtime(now + d * 86400)),
-                "done": False, "stage": i + 1,
-            })
+    kind = kind if kind in REVIEW_SCHEDULE else "practical"
+    due = _next_due(0, kind) if (agree != "no" and node.get("mastery", 0) < 68) else None
     node["commitment"] = {
-        "agree": agree, "scenario": (scenario or "")[:60],
+        "agree": agree, "kind": kind, "scenario": (scenario or "")[:60],
         "when": (when or "")[:40], "note": (note or "")[:120],
-        "at": now_iso(), "reminders": reminders,
+        "at": now_iso(), "stage": 0, "due": due, "done": due is None,
     }
-    # 认可度微调掌握度：认可+4，部分+1，不认可-5（但不删）
     delta = {"yes": 4, "partial": 1, "no": -5}[agree]
     node["mastery"] = max(0, min(100, node.get("mastery", 0) + delta))
     node["layer"] = layer_of(node["mastery"])
     state.setdefault("events", []).insert(0, {
         "t": now_iso(), "type": "commit",
-        "text": f"《{clip(node.get('title'), 18)}》{ {'yes': '认可', 'partial': '部分认可', 'no': '不认可'}[agree] }"
-                + (f"，场景：{clip(scenario, 16)}" if scenario else "")
-                + (f"，排了 {len(reminders)} 次提醒" if reminders else ""),
+        "text": f"《{clip(node.get('title'), 18)}》"
+                f"{ {'yes': '认可', 'partial': '部分认可', 'no': '不认可'}[agree] }"
+                f"· {KIND_LABEL[kind]}"
+                + (f"· 场景：{clip(scenario, 14)}" if scenario else "")
+                + (f"· 下次复习 {due}" if due else ""),
     })
     save_state(state)
-    return {"ok": True, "node": node, "reminders": reminders,
-            "msg": "记下了" + ("，到时间会提醒你用一次" if reminders else "")}
+    return {"ok": True, "node": node, "due": due,
+            "msg": f"记下了" + (f"，{due} 回来复习一次" if due else "")}
+
+
+def review(state: dict, node_id: str, remembered: bool) -> dict:
+    """复习反馈：记得 → 进下一档间隔；忘了 → 回到起点（+1 天）。"""
+    node = next((n for n in state["nodes"] if n["id"] == node_id), None)
+    if not node:
+        return {"ok": False, "error": "没有这个知识点"}
+    c = node.get("commitment") or {}
+    if not c:
+        return {"ok": False, "error": "这条还没排过复习"}
+    kind = c.get("kind") or "practical"
+    plan = REVIEW_SCHEDULE.get(kind) or REVIEW_SCHEDULE["practical"]
+    stage = int(c.get("stage") or 0)
+
+    if remembered:
+        stage += 1
+        node["mastery"] = min(100, node.get("mastery", 0) + 4)
+        msg = f"记得 → {stage}/{len(plan)}"
+    else:
+        stage = 0
+        node["mastery"] = max(0, node.get("mastery", 0) - 3)
+        msg = "忘了 → 回到起点，明天再来一次"
+
+    c["stage"] = stage
+    c["lastReview"] = now_iso()
+    nxt = _next_due(stage, kind)
+    if not nxt or node.get("mastery", 0) >= 68:
+        c["due"] = None
+        c["done"] = True
+        msg += "，这条内化了，不再提醒"
+    else:
+        c["due"] = nxt
+        c["done"] = False
+        msg += f"，下次 {nxt}"
+    node["commitment"] = c
+    node["layer"] = layer_of(node.get("mastery", 0))
+    state.setdefault("events", []).insert(0, {
+        "t": now_iso(), "type": "review", "text": f"《{clip(node.get('title'), 18)}》{msg}",
+    })
+    save_state(state)
+    return {"ok": True, "node": node, "msg": msg}
 
 
 def due_reminders(state: dict) -> list[dict]:
-    """今天该提醒哪些。已内化（deep 层）的直接跳过。"""
+    """今天该复习的。内化（deep）的直接跳过。"""
     today_s = today()
     out = []
     for n in state["nodes"]:
         c = n.get("commitment") or {}
-        if not c or c.get("agree") == "no":
+        if not c or c.get("agree") == "no" or c.get("done"):
             continue
         if n.get("mastery", 0) >= 68:
             continue
-        for r in c.get("reminders") or []:
-            if not r.get("done") and r.get("at", "9999") <= today_s:
-                out.append({"nodeId": n["id"], "title": n.get("title"),
-                            "scenario": c.get("scenario") or "", "at": r.get("at"),
-                            "stage": r.get("stage"), "essence": n.get("essence") or ""})
+        due = c.get("due")
+        if due and due <= today_s:
+            out.append({"nodeId": n["id"], "title": n.get("title"),
+                        "kind": c.get("kind") or "practical",
+                        "kindLabel": KIND_LABEL.get(c.get("kind") or "practical", ""),
+                        "scenario": c.get("scenario") or "", "due": due,
+                        "stage": c.get("stage"), "essence": n.get("essence") or ""})
+    out.sort(key=lambda x: x["due"])
     return out
 
 
-def complete_reminder(state: dict, node_id: str, stage: int) -> dict:
-    for n in state["nodes"]:
-        if n["id"] != node_id:
-            continue
-        for r in (n.get("commitment") or {}).get("reminders") or []:
-            if r.get("stage") == stage:
-                r["done"] = True
-        save_state(state)
-        return {"ok": True}
-    return {"ok": False}
-
-
 def calendar_ics(state: dict) -> str:
-    """把提醒导出成 .ics，手机日历可以直接订阅。"""
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YISHI//knowledge reminders//CN",
-             "CALSCALE:GREGORIAN", "X-WR-CALNAME:弈识 · 待用知识"]
+    """把复习计划导出成 .ics，手机日历可以直接订阅。"""
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//YISHI//knowledge review//CN",
+             "CALSCALE:GREGORIAN", "X-WR-CALNAME:弈识 · 该复习了"]
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     for n in state["nodes"]:
         c = n.get("commitment") or {}
-        if not c:
+        if not c or c.get("done") or c.get("agree") == "no" or n.get("mastery", 0) >= 68:
             continue
-        for r in c.get("reminders") or []:
-            if r.get("done") or n.get("mastery", 0) >= 68:
-                continue
-            d = str(r.get("at", "")).replace("-", "")
-            if len(d) != 8:
-                continue
-            uid = f"{n['id']}-{r.get('stage')}@yishi.local"
-            summary = f"用一下：{clip(n.get('title') or '', 20)}"
-            desc = "场景：" + (c.get("scenario") or "未填写")
-            if c.get("when"):
-                desc += "\\n打算：" + c["when"]
-            if n.get("essence"):
-                desc += "\\n要点：" + n["essence"]
-            lines += [
-                "BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}",
-                f"DTSTART;VALUE=DATE:{d}", f"SUMMARY:{summary}",
-                f"DESCRIPTION:{desc}", "BEGIN:VALARM", "TRIGGER:-PT2H",
-                "ACTION:DISPLAY", f"DESCRIPTION:{summary}", "END:VALARM", "END:VEVENT",
-            ]
+        due = c.get("due")
+        if not due:
+            continue
+        d = str(due).replace("-", "")
+        if len(d) != 8:
+            continue
+        kind = c.get("kind") or "practical"
+        summary = f"复习：{clip(n.get('title') or '', 20)}"
+        desc = "类型：" + KIND_LABEL.get(kind, kind)
+        if c.get("scenario"):
+            desc += "\\n场景：" + c["scenario"]
+        if n.get("essence"):
+            desc += "\\n要点：" + n["essence"]
+        lines += [
+            "BEGIN:VEVENT", f"UID:{n['id']}@yishi.local", f"DTSTAMP:{stamp}",
+            f"DTSTART;VALUE=DATE:{d}", f"SUMMARY:{summary}", f"DESCRIPTION:{desc}",
+            "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY",
+            f"DESCRIPTION:{summary}", "END:VALARM", "END:VEVENT",
+        ]
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"
 

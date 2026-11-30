@@ -1,4 +1,4 @@
-/* 知枝 · 前端 */
+﻿/* 知枝 · 前端 */
 (function () {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -53,6 +53,43 @@
   }
 
   /* ─────────────────────────────────────────── 树 */
+  /* ─────────────────────────────────────────── 复习提醒 */
+  async function paintDue() {
+    const bar = $('#due-bar');
+    if (!bar) return;
+    let d = { due: [] };
+    try { d = await api('/api/reminders'); } catch (e) { return; }
+    const due = d.due || [];
+    if (!due.length) { bar.innerHTML = ''; bar.className = 'due-bar'; return; }
+    const practical = due.filter((x) => x.kind === 'practical').length;
+    const curious = due.length - practical;
+    bar.className = 'due-bar show';
+    bar.innerHTML = `
+      <div class="db-head">
+        <b>回来先看这几条</b>
+        <em>${practical ? practical + ' 条马上用得上' : ''}${practical && curious ? ' · ' : ''}${curious ? curious + ' 条想知道' : ''}</em>
+      </div>
+      <div class="db-list">
+        ${due.slice(0, 3).map((x) => `
+          <div class="db-item" data-node="${esc(x.nodeId)}">
+            <span class="db-kind ${x.kind}">${esc(x.kindLabel)}</span>
+            <b>${esc(x.title)}</b>
+            <span class="db-scn">${esc(x.scenario || '')}</span>
+            <button class="db-btn ok" data-ok="1" data-node="${esc(x.nodeId)}">记得</button>
+            <button class="db-btn no" data-ok="0" data-node="${esc(x.nodeId)}">忘了</button>
+          </div>`).join('')}
+      </div>`;
+    bar.querySelectorAll('.db-btn').forEach((b) => b.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const remembered = b.dataset.ok === '1';
+      const r = await api('/api/review', { nodeId: b.dataset.node, remembered });
+      toast(r.msg || '');
+      await loadState();
+      paintTree();
+    }));
+    bar.querySelectorAll('.db-item').forEach((el) => el.addEventListener('click', () => openDrawer(el.dataset.node)));
+  }
+
   function isNarrow() { return window.innerWidth <= 760; }
 
   function paintTreeList() {
@@ -152,15 +189,18 @@
         `<button data-agree="${v}" class="${(n.commitment && n.commitment.agree === v) ? 'on' : ''}">${t}</button>`).join('')}
         </div>
         <input class="dc-scn" placeholder="用在什么场景？比如：公司值班、线上故障" value="${esc((n.commitment && n.commitment.scenario) || '')}" />
+        <div class="dc-kind">
+          ${[['practical', '马上用得上'], ['curiosity', '想知道']].map(([v, t]) =>
+        `<button data-kind="${v}" class="${(n.commitment && n.commitment.kind === v) || (!n.commitment && v === 'practical') ? 'on' : ''}">${t}</button>`).join('')}
+        </div>
         <div class="dc-when">
           ${['这周', '这个月', '说不好'].map((t) =>
           `<button data-when="${t}" class="${(n.commitment && n.commitment.when === t) ? 'on' : ''}">${t}</button>`).join('')}
         </div>
         <button class="dc-save">记下来</button>
         <div class="dc-state">${n.commitment
-          ? `已表态 · ${(n.commitment.reminders || []).length} 次提醒${(n.commitment.reminders || []).length
-            ? '：' + n.commitment.reminders.map((r) => r.at.slice(5)).join(' / ') : ''}`
-          : '认可 + 场景 + 时间 → 到期提醒你用一次，内化后自动停'}</div>
+          ? `${n.commitment.agree === 'no' ? '已标记用不上' : '已加入复习'} · ${n.commitment.kind === 'curiosity' ? '想知道' : '马上用得上'}${n.commitment.done ? ' · 已内化' : (n.commitment.due ? ` · 下次 ${n.commitment.due}` : '')}`
+          : '两类知识分开复习：马上用得上按 1/3/7/15/30 天，想知道按 7/30/90 天'}</div>
         ${n.commitment ? `<a class="dc-ics" href="/api/calendar.ics" target="_blank">加入手机日历 →</a>` : ''}
       </div>
       <div class="dw-sec-h">可以照着做的</div>
@@ -198,9 +238,14 @@
     if (box) {
       let agree = (S.nodes.find((x) => x.id === box.dataset.node) || {}).commitment?.agree || 'yes';
       let when = (S.nodes.find((x) => x.id === box.dataset.node) || {}).commitment?.when || '';
+      let kind = (S.nodes.find((x) => x.id === box.dataset.node) || {}).commitment?.kind || 'practical';
       box.querySelectorAll('[data-agree]').forEach((b) => b.addEventListener('click', () => {
         agree = b.dataset.agree;
         box.querySelectorAll('[data-agree]').forEach((x) => x.classList.toggle('on', x === b));
+      }));
+      box.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => {
+        kind = b.dataset.kind;
+        box.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('on', x === b));
       }));
       box.querySelectorAll('[data-when]').forEach((b) => b.addEventListener('click', () => {
         when = b.dataset.when;
@@ -208,7 +253,7 @@
       }));
       box.querySelector('.dc-save').addEventListener('click', async () => {
         const scenario = box.querySelector('.dc-scn').value.trim();
-        const r = await api('/api/commitment', { nodeId: box.dataset.node, agree, scenario, when });
+        const r = await api('/api/commitment', { nodeId: box.dataset.node, agree, scenario, when, kind });
         if (!r.ok) return toast(r.error || '失败', true);
         toast(r.msg);
         await loadState();
@@ -764,7 +809,7 @@
     const navKey = view === 'read' ? 'res' : view;
     $$('.nav-item').forEach((a) => a.classList.toggle('on', a.dataset.view === navKey));
     $('#crumb').textContent = { tree: '知识树', recall: '调用', fav: '收藏夹', me: '自评', res: '资源', read: '阅读器' }[view];
-    if (view === 'tree') paintTree();
+    if (view === 'tree') { paintTree(); paintDue(); }
     if (view === 'recall' && !$('#recall-out').innerHTML) paintSamples();
     if (view === 'fav') paintFav();
     if (view === 'me') paintMe();
