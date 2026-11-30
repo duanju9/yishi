@@ -1,0 +1,204 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1080" />
+<title>弈识 · 宣传图</title>
+<style>
+  :root{
+    --bg:#07080c; --txt:#eef0f6; --dim:#a9b1c2; --faint:#6f7789;
+    --jade:#6fe3c4; --amber:#f5b455; --violet:#b69cff; --blue:#7fd1ff; --rose:#ff8fa3;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{width:1080px; height:1440px; overflow:hidden}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:"Inter","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; position:relative;
+  }
+  .glow{position:absolute; inset:0; pointer-events:none}
+  .glow::before{
+    content:""; position:absolute; width:900px; height:900px; left:-260px; top:-420px; border-radius:50%;
+    background:radial-gradient(circle, rgba(111,227,196,.16), transparent 62%);
+  }
+  .glow::after{
+    content:""; position:absolute; width:820px; height:820px; right:-300px; top:80px; border-radius:50%;
+    background:radial-gradient(circle, rgba(182,156,255,.14), transparent 62%);
+  }
+  .page{position:relative; padding:66px 68px 54px; height:100%; display:flex; flex-direction:column}
+
+  .brand{display:flex; align-items:center; gap:12px; font-size:15px; letter-spacing:.22em; color:var(--faint)}
+  .brand i{width:9px; height:9px; border-radius:50%; background:var(--jade); box-shadow:0 0 16px var(--jade)}
+
+  h1{font-size:76px; line-height:1.16; letter-spacing:-.02em; font-weight:750; margin-top:34px}
+  h1 span{color:var(--jade)}
+  .sub{font-size:21px; line-height:1.7; color:var(--dim); margin-top:24px; max-width:840px}
+  .sub b{color:var(--txt); font-weight:600}
+
+  /* 三段式 */
+  .flow{display:flex; align-items:stretch; gap:18px; margin-top:46px}
+  .card{flex:1; border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:20px 20px 18px;
+        background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)); position:relative}
+  .card .t{font-size:12.5px; letter-spacing:.2em; color:var(--faint); margin-bottom:14px}
+  .card .t em{font-style:normal; color:var(--jade)}
+  .arrow{align-self:center; font-size:26px; color:var(--faint)}
+
+  /* 左：散点 */
+  .dots{display:grid; grid-template-columns:repeat(6,1fr); gap:9px; padding-top:4px}
+  .dots i{height:26px; border-radius:6px; background:rgba(255,255,255,.10); display:block}
+  .dots i:nth-child(3n){background:rgba(245,180,85,.28)}
+  .dots i:nth-child(4n){background:rgba(127,209,255,.22)}
+  .dots i:nth-child(5n){background:rgba(255,143,163,.22)}
+
+  /* 中：claim */
+  .claim{border-left:2px solid rgba(111,227,196,.5); padding:5px 0 5px 10px; margin-bottom:9px; font-size:12.5px; line-height:1.55; color:var(--dim)}
+  .claim b{color:var(--txt); font-weight:550}
+  .claim u{text-decoration:none; font-family:ui-monospace,monospace; font-size:10.5px; color:var(--jade); margin-left:6px}
+
+  /* 右：取出 */
+  .ask{font-size:13px; color:var(--txt); background:rgba(111,227,196,.08); border:1px solid rgba(111,227,196,.25);
+       border-radius:9px; padding:9px 11px; line-height:1.5}
+  .ans{margin-top:10px; font-size:12px; color:var(--dim); line-height:1.7; padding-left:12px; border-left:1px solid rgba(255,255,255,.14)}
+  .ans b{color:var(--txt)}
+
+  /* 宣言 */
+  .manifesto{margin-top:auto; max-width:900px}
+  .mf-k{font-size:10.5px; letter-spacing:.28em; color:var(--faint); text-transform:uppercase; margin-bottom:14px}
+  .manifesto p{font-size:36px; line-height:1.55; color:var(--dim); font-weight:650; letter-spacing:-.01em}
+  .manifesto b{color:var(--txt); font-weight:750}
+  .manifesto b:last-child{color:var(--jade)}
+  /* 订阅块 */
+  .sub-block{margin-top:34px; border:1px solid rgba(255,255,255,.1); border-radius:18px; padding:18px 20px;
+             background:linear-gradient(90deg, rgba(111,227,196,.05), rgba(182,156,255,.04))}
+  .sb-head{display:flex; align-items:center; gap:9px; font-size:13px; color:var(--dim)}
+  .sb-head b{color:var(--txt); font-weight:600; font-size:13.5px}
+  .sb-head em{font-style:normal; color:var(--faint); font-size:12px}
+  .sb-dot{width:7px; height:7px; border-radius:50%; background:var(--jade); box-shadow:0 0 10px var(--jade)}
+  .sb-body{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px}
+  .sb-item{border-radius:12px; padding:11px 13px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.025)}
+  .sb-item b{font-family:ui-monospace,monospace; font-size:22px; margin-right:6px}
+  .sb-item span{font-size:12.5px; color:var(--txt)}
+  .sb-item em{display:block; font-style:normal; font-size:10.5px; color:var(--faint); margin-top:5px; line-height:1.5}
+  .sb-item.new b{color:var(--jade)} .sb-item.dup b{color:var(--blue)} .sb-item.conflict b{color:var(--amber)}
+  .sb-item.conflict{border-color:rgba(245,180,85,.28); background:rgba(245,180,85,.06)}
+  /* 数字条 */
+  .stats{display:flex; gap:40px; margin-top:38px; padding-top:26px; border-top:1px solid rgba(255,255,255,.08)}
+  .st b{display:block; font-family:ui-monospace,monospace; font-size:34px; letter-spacing:-.02em; color:var(--txt)}
+  .st b em{font-style:normal; font-size:15px; color:var(--jade); margin-left:2px}
+  .st span{font-size:12px; color:var(--faint); letter-spacing:.04em}
+
+  /* 平台 */
+  .plat{margin-top:auto}
+  .plat .lab{font-size:11px; letter-spacing:.24em; color:var(--faint); margin-bottom:14px}
+  .chips{display:flex; flex-wrap:wrap; gap:9px}
+  .chip{font-size:13.5px; padding:8px 15px; border-radius:22px; border:1px solid rgba(255,255,255,.13); color:var(--dim)}
+  .chip.on{color:#0a1f1a; background:var(--jade); border-color:transparent; font-weight:650}
+  .chip.soon{color:var(--faint); border-style:dashed}
+
+  .foot{display:flex; justify-content:space-between; align-items:flex-end; margin-top:26px; padding-top:22px;
+        border-top:1px solid rgba(255,255,255,.08)}
+  .foot .slogan{font-size:26px; font-weight:700; letter-spacing:.01em}
+  .foot .slogan em{font-style:normal; color:var(--jade)}
+  .foot .note{font-size:12px; color:var(--faint); line-height:1.7; text-align:right}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="page">
+  <div class="brand"><i></i>弈识 YISHI · 个人认知智能体</div>
+
+  <h1>你上一次记笔记，<br><span>是什么时候？</span></h1>
+  <p class="sub">
+    有人看一遍就会，不是因为记性好——<b>是他的知识有地方放</b>。<br>
+    你记一大堆还是忘，因为你存的是"资料"，不是"能取回的东西"。
+  </p>
+
+  <div class="flow">
+    <div class="card">
+      <div class="t">你现在的收藏夹 <em>91 条</em></div>
+      <div class="dots">
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="t" style="margin:14px 0 0; font-size:11px; letter-spacing:.06em">看完就忘 · 用时找不到 · 同一件事存了三遍</div>
+    </div>
+
+    <div class="arrow">→</div>
+
+    <div class="card">
+      <div class="t">拆成 <em>claim</em> · 带秒数</div>
+      <div class="claim"><b>窗边侧光 45°，脸不过曝</b><u>03:47</u></div>
+      <div class="claim"><b>底砂能养硝化菌，但难清理</b><u>01:12</u></div>
+      <div class="claim"><b>导出糊，是码率没配对</b><u>07:30</u></div>
+      <div class="claim"><b>1357 养鱼法是笑话</b><u>02:05</u></div>
+    </div>
+
+    <div class="arrow">→</div>
+
+    <div class="card">
+      <div class="t">用的时候 <em>取回来</em></div>
+      <div class="ask">明天去咖啡店，想用手机拍几张有氛围的人像</div>
+      <div class="ans">
+        <b>① 让脸侧对窗，45°</b><br>
+        <b>② 背景离人 1.5 米</b><br>
+        <b>③ 白纸反光补下颌</b><br>
+        <span style="color:var(--jade)">每步都能点回那一秒</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b>91<em>条</em></b><span>收藏压成知识点</span></div>
+    <div class="st"><b>57<em>个</em></b><span>树上只剩这些</span></div>
+    <div class="st"><b>43<em>%</em></b><span>重复被压掉</span></div>
+    <div class="st"><b>0<em>次</em></b><span>手动整理</span></div>
+  </div>
+
+  <!-- 订阅 -->
+  <div class="sub-block">
+    <div class="sb-head">
+      <span class="sb-dot"></span>
+      <b>你订阅的博主更新了</b>
+      <em>《又一个养鱼佬被底砂折磨疯了》 · 2:13</em>
+    </div>
+    <div class="sb-body">
+      <div class="sb-item new">
+        <b>3</b><span>条新知识</span><em>树上没有，已长出</em>
+      </div>
+      <div class="sb-item dup">
+        <b>1</b><span>条你已经有</span><em>只加一个来源，不重复</em>
+      </div>
+      <div class="sb-item conflict">
+        <b>1</b><span>条和你冲突</span><em>「底砂该不该铺」两种说法，你来定</em>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="manifesto">
+    <div class="mf-k">这个产品的全部想法</div>
+    <p>记笔记不是<b>搬运</b>，<br>是把别人的话，拆成<b>你能用的那一句</b>。</p>
+  </div>
+  <div class="plat">
+    <div class="lab">你收藏的地方，都是入口</div>
+    <div class="chips">
+      <span class="chip on">B 站 · 已接入</span>
+      <span class="chip soon">小红书</span>
+      <span class="chip soon">公众号</span>
+      <span class="chip soon">视频号</span>
+      <span class="chip soon">抖音</span>
+      <span class="chip soon">X</span>
+      <span class="chip soon">GitHub</span>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="slogan">看了，<em>就得能取回</em>。</div>
+    <div class="note">本地运行 · 不碰你的登录态<br>github.com/duanju9/yishi</div>
+  </div>
+</div>
+</body>
+</html>
