@@ -10,11 +10,13 @@ OUT = os.path.join(ROOT, "docs", "research", "vibe-jargon.html")
 
 def main() -> None:
     jar = json.load(open(os.path.join(ROOT, "data", "jargon.json"), encoding="utf-8"))
+    # v0.7 起 jargon.json 按 domain 分组（version 2）：这里只取摄影域
+    photo_terms = (jar.get("domains") or {}).get("photo", {}).get("terms") or jar.get("terms") or []
     vib = json.load(open(os.path.join(ROOT, "data", "vibe_decompose.json"), encoding="utf-8"))
     items = vib["items"]
     ex = next((i for i in items if "抱枕" in i["statement"]), items[0])
     ok = sum(1 for i in items if i.get("pass"))
-    terms = [t for t in jar["terms"] if t["category"] in ("手段", "效果")][:10]
+    terms = [t for t in photo_terms if t["category"] in ("手段", "效果")][:10]
     data = {"ok": ok, "total": len(items), "terms": terms,
             "rejected": jar["rejected"], "ex": {
                 "s": ex["statement"], "vibe": ex.get("vibe_hint"),

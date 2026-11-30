@@ -1,36 +1,83 @@
 {
-  "version": 1,
-  "note": "行业黑话词典：每个词给出类别、对应要素、人话、可验证判据。来源：Codex 评审 15 条 + 本地补充；贬义/无操作判据的词单列在 rejected。",
-  "terms": [
-    {"term": "逆光", "category": "手段", "element": "光色", "plain": "光源在主体背后照过来", "check": "主体边缘出现亮边，背景明显比主体亮"},
-    {"term": "柔光", "category": "手段", "element": "光色", "plain": "大面积散射光，阴影边缘化开", "check": "阴影边界过渡宽度 ≥ 主体宽度的 1/10"},
-    {"term": "硬光", "category": "手段", "element": "光色", "plain": "点状直射光，阴影硬", "check": "阴影边缘锐利、明暗交界线可辨"},
-    {"term": "补光", "category": "手段", "element": "光色", "plain": "在暗面再加一盏光", "check": "暗部细节可见，且亮度高于无补光对照"},
-    {"term": "轮廓光", "category": "效果", "element": "光色", "plain": "把人物外缘勾出来", "check": "主体外缘亮度高于同位置背景"},
-    {"term": "眼神光", "category": "效果", "element": "光色", "plain": "眼睛里有一点反光", "check": "虹膜区域可见 1–2 个小亮点"},
-    {"term": "高调", "category": "效果", "element": "光色", "plain": "整体偏亮，亮部占大头", "check": "直方图亮部集中，暗部占比 <10%"},
-    {"term": "低调", "category": "效果", "element": "光色", "plain": "整体偏暗，暗部占大头", "check": "直方图暗部集中，高光仅占小面积"},
-    {"term": "浅景深", "category": "效果", "element": "光学", "plain": "清楚的范围很窄", "check": "主体前后 1/3 处已明显虚化"},
-    {"term": "焦外", "category": "效果", "element": "光学", "plain": "失焦区域的样子", "check": "点光源在失焦区呈光斑而非硬边"},
-    {"term": "大光圈虚化", "category": "手段", "element": "光学", "plain": "开大光圈把背景糊掉", "check": "同机位下 f/1.8 的背景细节显著少于 f/8"},
-    {"term": "长焦压缩", "category": "效果", "element": "光学", "plain": "用长焦把远近拉近、背景放大", "check": "同主体大小下，长焦的背景占比大于广角"},
-    {"term": "广角畸变", "category": "效果", "element": "光学", "plain": "广角把边缘拉长变形", "check": "画面四角线条外弯，靠边的人腿被拉长"},
-    {"term": "留白", "category": "手段", "element": "构图", "plain": "给主体留出空的区域", "check": "存在连续低细节区，面积 ≥ 画面 1/5"},
-    {"term": "框景", "category": "手段", "element": "构图", "plain": "借门框窗框把人围起来", "check": "主体四周有可辨边界，且边界不完整包围"},
-    {"term": "三分法", "category": "手段", "element": "构图", "plain": "把人放在画面三分线上", "check": "主体中心落在三分线 ±5% 带宽内"},
-    {"term": "引导线", "category": "手段", "element": "构图", "plain": "用线条把视线带到主体", "check": "画面存在指向主体的连续线条"},
-    {"term": "俯拍", "category": "手段", "element": "视点", "plain": "从上往下拍", "check": "可见头顶/肩背，背景为地面"},
-    {"term": "仰拍", "category": "手段", "element": "视点", "plain": "从下往上拍", "check": "可见下颌/鼻孔，背景为天空或高处"},
-    {"term": "错落", "category": "手段", "element": "表现", "plain": "几个人高低不齐", "check": "头部高度差 ≥ 半个头"},
-    {"term": "拖影", "category": "效果", "element": "时刻清晰", "plain": "运动留下方向性残影", "check": "主体出现沿运动方向的模糊带，背景相对清晰"},
-    {"term": "抓拍", "category": "手段", "element": "时刻清晰", "plain": "在动作发生中按快门", "check": "画面处于动作中间帧，非起止定格"},
-    {"term": "慢门", "category": "手段", "element": "时刻清晰", "plain": "把快门放慢拍流动", "check": "快门 ≤1/15s，运动体出现连续轨迹"},
-    {"term": "白平衡偏移", "category": "手段", "element": "光色", "plain": "故意让画面偏冷暖", "check": "同场景下色温偏离中性 ≥500K"},
-    {"term": "压暗背景", "category": "手段", "element": "光色", "plain": "让背景比主体暗", "check": "背景平均亮度低于主体 ≥1 档"},
-    {"term": "出片", "category": "流程", "element": "—", "plain": "拍出来能用的照片", "check": "无（结果词，靠人工判定，不能当判据）"},
-    {"term": "德味", "category": "风格", "element": "光色", "plain": "高反差、暗部有细节、色彩偏沉", "check": "暗部保留细节且整体对比高；不可作为动作"},
-    {"term": "胶片感", "category": "风格", "element": "光色", "plain": "颗粒+低饱和+高光柔", "check": "可见颗粒、饱和度低于对照、高光边缘柔化"}
-  ],
+  "version": 2,
+  "note": "多领域行业黑话词典（v0.7，按 domain 分组，D11）：每个词给出类别、对应要素、人话、可验证判据。摄影沿用 v0.6 的 28 条（原文未改写，只补 aliases 字段）；剪辑/养鱼/职场/游戏为人工种子词，均从真实 claim 用语里挑（D11 冷启动先人工补词）。跨域同名词（如「节奏」）分域存储，禁止全局去重。贬义/无操作判据的词单列在 rejected（D9）。",
+  "domains": {
+    "photo": {
+      "name": "摄影",
+      "terms": [
+        {"term": "逆光", "category": "手段", "element": "光色", "plain": "光源在主体背后照过来", "check": "主体边缘出现亮边，背景明显比主体亮", "aliases": ["背光"]},
+        {"term": "柔光", "category": "手段", "element": "光色", "plain": "大面积散射光，阴影边缘化开", "check": "阴影边界过渡宽度 ≥ 主体宽度的 1/10", "aliases": ["散射光"]},
+        {"term": "硬光", "category": "手段", "element": "光色", "plain": "点状直射光，阴影硬", "check": "阴影边缘锐利、明暗交界线可辨", "aliases": ["直射光"]},
+        {"term": "补光", "category": "手段", "element": "光色", "plain": "在暗面再加一盏光", "check": "暗部细节可见，且亮度高于无补光对照", "aliases": []},
+        {"term": "轮廓光", "category": "效果", "element": "光色", "plain": "把人物外缘勾出来", "check": "主体外缘亮度高于同位置背景", "aliases": []},
+        {"term": "眼神光", "category": "效果", "element": "光色", "plain": "眼睛里有一点反光", "check": "虹膜区域可见 1–2 个小亮点", "aliases": []},
+        {"term": "高调", "category": "效果", "element": "光色", "plain": "整体偏亮，亮部占大头", "check": "直方图亮部集中，暗部占比 <10%", "aliases": []},
+        {"term": "低调", "category": "效果", "element": "光色", "plain": "整体偏暗，暗部占大头", "check": "直方图暗部集中，高光仅占小面积", "aliases": []},
+        {"term": "浅景深", "category": "效果", "element": "光学", "plain": "清楚的范围很窄", "check": "主体前后 1/3 处已明显虚化", "aliases": []},
+        {"term": "焦外", "category": "效果", "element": "光学", "plain": "失焦区域的样子", "check": "点光源在失焦区呈光斑而非硬边", "aliases": []},
+        {"term": "大光圈虚化", "category": "手段", "element": "光学", "plain": "开大光圈把背景糊掉", "check": "同机位下 f/1.8 的背景细节显著少于 f/8", "aliases": []},
+        {"term": "长焦压缩", "category": "效果", "element": "光学", "plain": "用长焦把远近拉近、背景放大", "check": "同主体大小下，长焦的背景占比大于广角", "aliases": []},
+        {"term": "广角畸变", "category": "效果", "element": "光学", "plain": "广角把边缘拉长变形", "check": "画面四角线条外弯，靠边的人腿被拉长", "aliases": []},
+        {"term": "留白", "category": "手段", "element": "构图", "plain": "给主体留出空的区域", "check": "存在连续低细节区，面积 ≥ 画面 1/5", "aliases": ["负空间"]},
+        {"term": "框景", "category": "手段", "element": "构图", "plain": "借门框窗框把人围起来", "check": "主体四周有可辨边界，且边界不完整包围", "aliases": []},
+        {"term": "三分法", "category": "手段", "element": "构图", "plain": "把人放在画面三分线上", "check": "主体中心落在三分线 ±5% 带宽内", "aliases": ["九宫格"]},
+        {"term": "引导线", "category": "手段", "element": "构图", "plain": "用线条把视线带到主体", "check": "画面存在指向主体的连续线条", "aliases": []},
+        {"term": "俯拍", "category": "手段", "element": "视点", "plain": "从上往下拍", "check": "可见头顶/肩背，背景为地面", "aliases": ["俯视"]},
+        {"term": "仰拍", "category": "手段", "element": "视点", "plain": "从下往上拍", "check": "可见下颌/鼻孔，背景为天空或高处", "aliases": ["仰视"]},
+        {"term": "错落", "category": "手段", "element": "表现", "plain": "几个人高低不齐", "check": "头部高度差 ≥ 半个头", "aliases": []},
+        {"term": "拖影", "category": "效果", "element": "时刻清晰", "plain": "运动留下方向性残影", "check": "主体出现沿运动方向的模糊带，背景相对清晰", "aliases": []},
+        {"term": "抓拍", "category": "手段", "element": "时刻清晰", "plain": "在动作发生中按快门", "check": "画面处于动作中间帧，非起止定格", "aliases": []},
+        {"term": "慢门", "category": "手段", "element": "时刻清晰", "plain": "把快门放慢拍流动", "check": "快门 ≤1/15s，运动体出现连续轨迹", "aliases": ["长曝光"]},
+        {"term": "白平衡偏移", "category": "手段", "element": "光色", "plain": "故意让画面偏冷暖", "check": "同场景下色温偏离中性 ≥500K", "aliases": []},
+        {"term": "压暗背景", "category": "手段", "element": "光色", "plain": "让背景比主体暗", "check": "背景平均亮度低于主体 ≥1 档", "aliases": []},
+        {"term": "出片", "category": "流程", "element": "—", "plain": "拍出来能用的照片", "check": "无（结果词，靠人工判定，不能当判据）", "aliases": []},
+        {"term": "德味", "category": "风格", "element": "光色", "plain": "高反差、暗部有细节、色彩偏沉", "check": "暗部保留细节且整体对比高；不可作为动作", "aliases": []},
+        {"term": "胶片感", "category": "风格", "element": "光色", "plain": "颗粒+低饱和+高光柔", "check": "可见颗粒、饱和度低于对照、高光边缘柔化", "aliases": []}
+      ]
+    },
+    "video": {
+      "name": "剪辑",
+      "terms": [
+        {"term": "转场", "category": "手段", "element": "—", "plain": "两个镜头之间的衔接方式（硬切、叠化、划像）", "check": "相邻两镜交界处有可辨的切换方式，且不是同一个镜头内的运动", "aliases": []},
+        {"term": "卡点", "category": "手段", "element": "—", "plain": "把镜头切换踩在音乐的重拍上", "check": "切点与音频波形峰值的时间差 ≤0.2 秒", "aliases": []},
+        {"term": "空镜", "category": "手段", "element": "—", "plain": "没有主体、只拍环境的镜头", "check": "镜头里没有人物或主线主体，只有环境与空景", "aliases": []},
+        {"term": "越轴", "category": "效果", "element": "—", "plain": "切镜后人物朝向或位置跳到轴线另一侧，观众会晕", "check": "相邻两镜里同一人物的朝向反了（左看变右看）", "aliases": []},
+        {"term": "粗剪", "category": "流程", "element": "—", "plain": "先按顺序把素材接起来，不做精修", "check": "时间线只做了顺序拼接，没有转场、调色和音效", "aliases": []},
+        {"term": "节奏", "category": "效果", "element": "—", "plain": "镜头长短与切换快慢形成的起伏", "check": "统计每 10 秒的切点数，切点密度有明显疏密变化", "aliases": []}
+      ]
+    },
+    "fish": {
+      "name": "养鱼",
+      "terms": [
+        {"term": "开缸", "category": "流程", "element": "—", "plain": "从空缸开始建立一套能养鱼的水体系统", "check": "新缸连续养水 ≥7 天，且氨氮/亚硝酸盐降到检测不出", "aliases": []},
+        {"term": "底砂", "category": "器材", "element": "—", "plain": "铺在缸底的沙子或颗粒（也写作底沙）", "check": "缸底可见铺了一层颗粒；翻动时会带起沉积物", "aliases": ["底沙"]},
+        {"term": "硝化细菌", "category": "手段", "element": "—", "plain": "把鱼粪分解成无害物的细菌群落", "check": "过滤棉或底砂上能长出稳定菌膜，水质不再发白", "aliases": ["硝化菌"]},
+        {"term": "换水", "category": "流程", "element": "—", "plain": "定期换掉一部分老水", "check": "每次换水量约为缸体的 1/4–1/3，且新水温度与原缸接近", "aliases": []},
+        {"term": "趴缸", "category": "效果", "element": "—", "plain": "鱼沉在缸底不动，是状态变差的信号", "check": "鱼长时间贴底不动，游动明显少于同缸其他鱼", "aliases": []},
+        {"term": "困水", "category": "流程", "element": "—", "plain": "把自来水静置或曝气去掉余氯再用", "check": "水在敞口容器里静置 ≥24 小时或曝气 ≥2 小时后使用", "aliases": ["晾水"]}
+      ]
+    },
+    "work": {
+      "name": "职场",
+      "terms": [
+        {"term": "值班", "category": "流程", "element": "—", "plain": "下班后或夜里由一个人守着，随叫随到", "check": "排班表上有人挂名，且电话能在 5 分钟内接通", "aliases": []},
+        {"term": "座机", "category": "器材", "element": "—", "plain": "单位登记在通讯录里的固定电话", "check": "号码在单位通讯录里登记，不是私人手机号", "aliases": []},
+        {"term": "复述", "category": "手段", "element": "—", "plain": "让对方把要求重复一遍，确认真的听懂了", "check": "对方用自己的话重说一遍，且时间/对象/要求三个要素齐全", "aliases": []},
+        {"term": "上报", "category": "流程", "element": "—", "plain": "把解决不了的事往上一级报，不自己扛", "check": "在约定时限内把情况交给有权限的上一级，并留下记录", "aliases": []},
+        {"term": "清单", "category": "流程", "element": "—", "plain": "把没接通、没落实的窟窿一条条列出来", "check": "清单里每条都有对象、状态（接通/未接通）和下一步", "aliases": []}
+      ]
+    },
+    "game": {
+      "name": "游戏",
+      "terms": [
+        {"term": "存档点", "category": "手段", "element": "—", "plain": "死了能在原地附近重来的位置", "check": "死亡后从附近位置复活，重来时间 ≤2 秒", "aliases": ["检查点"]},
+        {"term": "跳台", "category": "手段", "element": "—", "plain": "关卡里可以起跳落脚的平台", "check": "平台间距 ≤ 角色最大跳距的 80%，能连续跳过去", "aliases": []},
+        {"term": "肉鸽", "category": "风格", "element": "—", "plain": "每局随机生成、死了从头再来的玩法（Roguelike）", "check": "每局地图或掉落随机生成，失败后整局从头开始", "aliases": ["Roguelike"]},
+        {"term": "保底", "category": "流程", "element": "—", "plain": "给新手留的、能过关的最低通路", "check": "新手只走主路也能通关，高难内容全部可选", "aliases": []},
+        {"term": "节奏", "category": "效果", "element": "—", "plain": "关卡难度的高低起伏，一张一弛", "check": "连续难关之间插了喘息段，难度曲线不是一直往上顶", "aliases": []}
+      ]
+    }
+  },
   "rejected": [
     {"term": "糖水片", "why": "纯贬义风格标签，没有可验证判据，收进来会变成审美评判"},
     {"term": "氛围感", "why": "不是黑话，是感受词；按三层模型只能进 vibe 层，且必须绑参考帧"},

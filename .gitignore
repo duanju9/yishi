@@ -47,3 +47,6 @@ exp/pose_scans/
 exp/backup/
 exp/pip*.log
 exp/bench*.log
+
+# codex 运行产物
+.codex-art/

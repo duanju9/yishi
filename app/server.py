@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine  # noqa: E402
 import intent  # noqa: E402
+import jargon  # noqa: E402
 import store  # noqa: E402
 from pipeline import bili, run as pipeline_run  # noqa: E402
 
@@ -208,6 +209,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stats":
             self.send_json(store.stats())
+            return
+        if path == "/api/jargon":
+            # 只读：?domain= 取某域词表，?rid= 取该视频命中的黑话（≤5 条）
+            try:
+                self.send_json(jargon.api((qs.get("domain") or [None])[0],
+                                          (qs.get("rid") or [None])[0]))
+            except ValueError as exc:
+                self.send_json({"error": f"data/jargon.json 校验失败：{exc}"}, 500)
             return
         if path == "/api/cover":
             self.cover(qs.get("u", [""])[0])
