@@ -1,4 +1,4 @@
-# 弈识 YISHI
+﻿# 弈识 YISHI
 
 [![repo](https://img.shields.io/badge/github-duanju9%2Fyishi-6fe3c4)](https://github.com/duanju9/yishi)
 
@@ -139,6 +139,16 @@ claim          「窗边侧光 45° 时脸部过渡最长」—— 一条可以�
 
 完整定义见 [docs/DESIGN.md](docs/DESIGN.md)；已知缺口见 [issues](https://github.com/duanju9/yishi/issues)。
 
+## 想参与
+
+B 站已经端到端跑通，核心是记忆体系；其余平台是扩展。想一起做的话：
+
+- **[pitch.html](app/web/pitch.html)** —— 一页看完问题、判断、已跑通的闭环和缺的人
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** —— 10 分钟跑起来 + 代码地图 + 好上手的任务
+- **[Issues](https://github.com/duanju9/yishi/issues)** —— 11 条，每条都写了验收标准
+
+最容易看到成果的第一刀：**导出 Markdown**（issue #7）——每个 topic 一个 `.md`，claim 是列表项，
+来源带秒级链接，生成一个能直接拖进 Obsidian 的文件夹。
 ## 已知边界（诚实版）
 
 - **DeepSeek 只读字幕，看不到画面**。它是「听懂」而不是「看懂」，板书和演示里的信息只能靠关键帧给人看。
