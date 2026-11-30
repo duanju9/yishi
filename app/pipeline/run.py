@@ -180,12 +180,18 @@ def _run(rid: str, max_seconds: float) -> None:
 
     # 6. 入树
     _stage(rid, "并入智慧树", 96)
-    grafted = graft(rid, meta, chs, dur)
+    grafted = graft(rid, meta, chs, dur, overview=(llm_info or {}).get("overview", ""),
+                    tags=(llm_info or {}).get("tags") or [])
 
     store.update_resource(rid, status="done", stage="完成", progress=100,
-                          chapters=len(chs), knowledge=sum(len(extract.extract(c)) for c in chs))
-    store.log("ingest", f"《{res['title']}》P{page} 拆成 {len(chs)} 章，{grafted} 个知识点入树",
-              {"resource": rid})
+                          chapters=len(chs),
+                          knowledge=len(store.knowledge_of(rid)),
+                          added=grafted["added"], merged=grafted["merged"],
+                          conflicts=grafted["conflicts"],
+                          quality=quality_of(meta, len(store.knowledge_of(rid))))
+    store.log("ingest", f"《{res['title']}》P{page} 拆成 {len(chs)} 章；"
+                        f"新增 {grafted['added']} · 补充 {grafted['merged']} · "
+                        f"冲突 {grafted['conflicts']}", {"resource": rid})
     with open(os.path.join(_dir(rid), "chapters.json"), "w", encoding="utf-8") as fh:
         json.dump([{k: v for k, v in c.items() if k != "cues"} for c in chs], fh,
                   ensure_ascii=False, indent=1)
@@ -193,6 +199,82 @@ def _run(rid: str, max_seconds: float) -> None:
 
 PALETTE = ["#6FE3C4", "#F5B455", "#8FB7FF", "#FF8FA3", "#B69CFF",
            "#7FD1FF", "#9FE870", "#FFD36E", "#FFA07A", "#8CE0D6"]
+
+# ───────────────────────────── 知识关系判定：相同 / 补充 / 冲突
+_POS = ("要", "应该", "必须", "建议", "最好", "记得", "一定要", "需要")
+_NEG = ("不要", "别", "避免", "千万别", "不能", "不必", "禁止", "慎用")
+_APERTURE = __import__("re").compile(r"f/(\d+(?:\.\d+)?)", __import__("re").I)
+_DIM = __import__("re").compile(r"(\d+(?:\.\d+)?)\s*(mm|cm|米|m|档|秒|分钟|小时|天|%|倍|ev)")
+
+
+def _grams(text: str) -> set[str]:
+    t = "".join(ch for ch in (text or "") if ch.isalnum())
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+
+def _similar(a: str, b: str) -> float:
+    ga, gb = _grams(a), _grams(b)
+    if not ga or not gb:
+        return 0.0
+    return len(ga & gb) / len(ga | gb)
+
+
+def _polarity(text: str) -> int:
+    t = text or ""
+    neg = 0
+    for k in _NEG:
+        neg += t.count(k)
+        t = t.replace(k, " ")
+    pos = sum(t.count(k) for k in _POS)
+    return -1 if neg > pos else (1 if pos > neg else 0)
+
+
+def _numbers(text: str) -> set[tuple[str, float]]:
+    out: set[tuple[str, float]] = set()
+    for v in _APERTURE.findall(text or ""):
+        out.add(("f", float(v)))
+    for v, u in _DIM.findall(text or ""):
+        if u == "米":
+            u = "m"
+        out.add((u, float(v)))
+    return out
+
+
+def relation(a: str, b: str) -> str:
+    """same / complement / conflict / unrelated"""
+    sim = _similar(a, b)
+    if sim < 0.28:
+        return "unrelated"
+    pa, pb = _polarity(a), _polarity(b)
+    if pa * pb < 0 and sim >= 0.35:
+        return "conflict"
+    na, nb = _numbers(a), _numbers(b)
+    if sim >= 0.40 and na and nb:
+        for kind in {k for k, _ in na} & {k for k, _ in nb}:
+            va = {v for k, v in na if k == kind}
+            vb = {v for k, v in nb if k == kind}
+            if va and vb and not (va & vb):
+                return "conflict"
+    if sim >= 0.62:
+        return "same"
+    return "complement"
+
+
+def quality_of(meta: dict, claims: int) -> float:
+    """来源质量分：传播 + 信息密度 + 新鲜度。只用来排序和默认倾向，不判对错。"""
+    import math
+    import time
+    view = float(meta.get("view") or 0)
+    v = min(1.0, math.log10(max(view, 1)) / 7.0)
+    dur_min = max(0.5, float(meta.get("part_duration") or meta.get("duration") or 60) / 60.0)
+    density = min(1.0, (claims / dur_min) / 2.5)
+    pub = float(meta.get("pubdate") or 0)
+    if pub:
+        years = max(0.0, (time.time() - pub) / 86400 / 365)
+        fresh = 1.0 if years <= 1 else max(0.2, 1.0 - (years - 1) * 0.18)
+    else:
+        fresh = 0.6
+    return round(0.42 * v + 0.38 * density + 0.20 * fresh, 2)
 
 
 def _title_words(title: str, n: int = 4) -> list[str]:
@@ -240,6 +322,8 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
         home = ensure_branch(state, cand)
 
     added = 0
+    merged = 0
+    conflict_n = 0
     for ch in chs:
         text = ch["title"] + " " + ch["summary"] + " " + " ".join(ch["keywords"])
         branch = home
@@ -248,24 +332,50 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
             if s > best_score:
                 best, best_score = n, s
 
+        claims = [k for k in store.knowledge_of(rid) if k.get("segment_id") == ch.get("sid")]
         src = {
             "title": f"{meta.get('title', '')[:34]} · P{meta.get('page', 1)} {ch['title']}",
             "up": meta.get("up"),
             "url": f"{meta.get('url')}?p={meta.get('page', 1)}&t={int(ch['start'])}",
             "duration": int(ch["end"] - ch["start"]),
             "cover": meta.get("cover"),
+            "quality": quality_of(meta, len(claims)),
             "ts": [],
         }
         if best and best_score >= 0.55:
             best.setdefault("sources", []).append(src)
             best.setdefault("moves", [])
-            for k in store.knowledge_of(rid):
-                if k.get("segment_id") == ch.get("sid") and len(best["moves"]) < 8:
-                    best["moves"].append({"t": k["statement"], "why": "", "t_sec": k["t"]})
+            for k in claims:
+                rel = "new"
+                for m in best["moves"]:
+                    r = relation(k["statement"], m.get("t") or "")
+                    if r == "same":
+                        rel = "same"
+                        break
+                    if r == "conflict":
+                        rel = "conflict"
+                        best.setdefault("conflicts", [])
+                        if len(best["conflicts"]) < 6:
+                            best["conflicts"].append({
+                                "a": k["statement"], "aFrom": meta.get("up") or "",
+                                "aQuality": src["quality"],
+                                "b": m.get("t"), "bFrom": m.get("from") or "已有",
+                                "bQuality": m.get("q") or 0,
+                                "why": "同一件事的两种说法",
+                            })
+                        break
+                if rel == "same":
+                    merged += 1
+                elif rel == "conflict":
+                    conflict_n += 1
+                elif len(best["moves"]) < 10:
+                    best["moves"].append({"t": k["statement"], "why": "", "t_sec": k["t"],
+                                          "from": meta.get("up") or "", "q": src["quality"]})
+                    merged += 1
             node_id = best["id"]
         else:
-            moves = [{"t": k["statement"], "why": "", "t_sec": k["t"]}
-                     for k in store.knowledge_of(rid) if k.get("segment_id") == ch.get("sid")]
+            moves = [{"t": k["statement"], "why": "", "t_sec": k["t"],
+                      "from": meta.get("up") or "", "q": src["quality"]} for k in claims]
             node = {
                 "id": "n_" + hashlib.md5(f"{rid}{ch['idx']}".encode()).hexdigest()[:8],
                 "branch": branch,
@@ -276,7 +386,7 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                     [k for k in _title_words(meta.get("title") or "")]))[:10],
                 "triggers": [ch["title"], f"{meta.get('title', '')[:12]} {ch['title']}"]
                             + [f"我想{kw}" for kw in (tags or [])[:2]],
-                "moves": moves or [{"t": ch["summary"], "why": ""}],
+                "moves": moves or [{"t": ch["summary"], "why": "", "from": meta.get("up") or ""}],
                 "prereq": [],
                 "mastery": 0,
                 "usedCount": 0,
@@ -287,8 +397,8 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
             state["nodes"].append(node)
             node_id = node["id"]
             added += 1
-        for k in store.knowledge_of(rid):
-            if k.get("segment_id") == ch.get("sid") and not k.get("node_id"):
+        for k in claims:
+            if not k.get("node_id"):
                 store.set_node(k["id"], node_id)
 
     # 新节点和旧知识的关系
@@ -304,4 +414,4 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                     })
                     break
     engine.save_state(state)
-    return added
+    return {"added": added, "merged": merged, "conflicts": conflict_n}

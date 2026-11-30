@@ -647,3 +647,18 @@ body.notrans, body.notrans *{transition:none!important;animation:none!important}
   .res-card,.card{box-sizing:border-box}
   .rd-flow,.steps,.side-card{min-width:0}
 }
+
+/* 资源卡：新增 / 补充 / 冲突 / 质量 */
+.rc-rel{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;font-size:10px}
+.rc-rel span{padding:2px 7px;border-radius:5px;border:1px solid var(--line)}
+.rel-new{color:#8ff0d6;border-color:rgba(111,227,196,.3);background:rgba(111,227,196,.08)}
+.rel-merge{color:#a3abbd}
+.rel-conflict{color:#f5c885;border-color:rgba(245,180,85,.35);background:rgba(245,180,85,.1)}
+.rel-q{color:var(--faint);font-family:var(--mono)}
+
+/* 抽屉：冲突对照 */
+.dw-conflict{border:1px solid rgba(245,180,85,.22);background:rgba(245,180,85,.05);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.cf-a,.cf-b{font-size:11.5px;line-height:1.6;color:var(--txt)}
+.cf-a b,.cf-b b{display:block;font-size:9.5px;letter-spacing:.06em;color:var(--faint);font-weight:500;margin-bottom:2px}
+.cf-vs{font-size:9px;color:#f5b455;margin:6px 0;letter-spacing:.2em}
+.cf-why{font-size:10px;color:var(--faint);margin-top:7px}

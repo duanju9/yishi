@@ -142,6 +142,13 @@
       <div style="font-size:11px;color:var(--faint);letter-spacing:.06em">${esc(layerName)}</div>
       <div class="dw-sec-h">可以照着做的</div>
       ${(n.moves || []).map((m) => `<div class="dw-move">${esc(m.t)}${m.why ? `<em>${esc(m.why)}</em>` : ''}</div>`).join('')}
+      ${(n.conflicts || []).length ? `<div class="dw-sec-h" style="color:#f5b455">两种说法 · 你来定</div>
+        ${n.conflicts.map((c) => `<div class="dw-conflict">
+          <div class="cf-a"><b>${esc(c.aFrom || '这支视频')}</b><span>${esc(c.a)}</span></div>
+          <div class="cf-vs">vs</div>
+          <div class="cf-b"><b>${esc(c.bFrom || '已有')}</b><span>${esc(c.b)}</span></div>
+          <div class="cf-why">${esc(c.why || '')}${c.aQuality ? ` · 质量 ${c.aQuality}` : ''}</div>
+        </div>`).join('')}` : ''}
       <div class="dw-detail-slot"></div>
       ${pre.length ? `<div class="dw-sec-h">前置</div><div>${pre.map((p) => `<span class="dw-chip" data-jump="${esc(p.id)}">${esc(p.title)}</span>`).join('')}</div>` : ''}
       ${rel.length ? `<div class="dw-sec-h">潜在关联</div>${rel.map((r) => `<div class="gap-item"><b style="cursor:pointer" data-jump="${esc(r.other.id)}">${esc(r.other.title)}</b><span>${esc(r.why || '')}</span></div>`).join('')}` : ''}
@@ -515,6 +522,12 @@
           <span>${r.chapters || 0} 章</span><span>${r.knowledge || 0} 个知识单元</span>
           <span class="rc-src">${esc((r.transcript_source || '').startsWith('local') ? '本地识别' : (r.transcript_source ? '平台字幕' : ''))}</span>
         </div>
+        ${r.status === 'done' && (r.added || r.merged || r.conflicts) ? `<div class="rc-rel">
+          <span class="rel-new">新增 ${r.added || 0}</span>
+          <span class="rel-merge">补充 ${r.merged || 0}</span>
+          ${r.conflicts ? `<span class="rel-conflict">冲突 ${r.conflicts}</span>` : ''}
+          ${r.quality ? `<span class="rel-q">质量 ${r.quality}</span>` : ''}
+        </div>` : ''}
         ${r.status === 'running' || r.status === 'queued'
         ? `<div class="rc-prog"><i style="width:${pct}%"></i></div><div class="rc-stage">${esc(r.stage || '')} ${pct}%</div>` : ''}
         ${r.status === 'error' ? `<div class="rc-stage err">${esc((r.error || '').slice(0, 80))}</div>` : ''}

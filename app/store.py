@@ -1,4 +1,4 @@
-﻿"""SQLite 持久化：资源 / 章节 / 知识 / 关系 / 证据 / 事件。
+"""SQLite 持久化：资源 / 章节 / 知识 / 关系 / 证据 / 事件。
 
 树的状态仍沿用 engine 的 state 结构，存在 kv 表里，避免两套真相。
 """
@@ -72,7 +72,11 @@ def connect() -> sqlite3.Connection:
     conn.executescript(SCHEMA)
     for col, ddl in (("analyzer", "ALTER TABLE resources ADD COLUMN analyzer TEXT DEFAULT 'rules'"),
                      ("overview", "ALTER TABLE resources ADD COLUMN overview TEXT"),
-                     ("tags", "ALTER TABLE resources ADD COLUMN tags TEXT")):
+                     ("tags", "ALTER TABLE resources ADD COLUMN tags TEXT"),
+                     ("added", "ALTER TABLE resources ADD COLUMN added INTEGER DEFAULT 0"),
+                     ("merged", "ALTER TABLE resources ADD COLUMN merged INTEGER DEFAULT 0"),
+                     ("conflicts", "ALTER TABLE resources ADD COLUMN conflicts INTEGER DEFAULT 0"),
+                     ("quality", "ALTER TABLE resources ADD COLUMN quality REAL DEFAULT 0")):
         try:
             conn.execute(ddl)
         except sqlite3.OperationalError:
