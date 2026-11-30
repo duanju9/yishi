@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>弈识 · 姿势证据与知识树聚合（真实数据 Demo）</title>
+<style>
+:root{--bg:#0b0d10;--card:#14181d;--line:#232a31;--ink:#e8edf2;--dim:#8b97a3;--acc:#6fe3c4;--warn:#f5b455}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:22px}
+.badge{display:inline-block;padding:1px 7px;border:1px solid var(--line);border-radius:99px;font-size:12px;color:var(--dim)}
+.node{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 6px}
+.node h2{margin:0 0 6px;font-size:17px}
+.meta{color:var(--dim);font-size:13px;margin-bottom:14px}
+.src{display:grid;grid-template-columns:200px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.shot{width:200px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;border:1px solid var(--line);background:#000;cursor:pointer}
+.shot:hover{outline:2px solid var(--acc)}
+.src h3{margin:0 0 6px;font-size:14px;font-weight:600}
+.q{color:#c9d4de;font-size:13.5px;margin:4px 0 8px}
+.links a{color:var(--acc);text-decoration:none;font-size:13px;margin-right:14px}
+.links a:hover{text-decoration:underline}
+.var{margin-top:18px;border:1px dashed #3a4650;border-radius:12px;padding:14px;background:#101418}
+.var h3{margin:0 0 6px;font-size:14px;color:var(--warn)}
+.row{display:grid;grid-template-columns:200px 1fr;gap:14px}
+.num{font-variant-numeric:tabular-nums}
+.note{color:var(--dim);font-size:12.5px;margin-top:10px}
+button{background:#1b232b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1b232b;border:1px solid var(--line);
+  padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.25s}
+#toast.on{opacity:1}
+</style></head><body><div class="wrap">
+<h1>「<span id="nt"></span>」= 1 个 claim，2 条真实来源</h1>
+<div class="sub">本页所有截图、时间码、原话都来自本机已摄入的三支 B 站视频；点截图直接跳到对应秒。
+<span class="badge">真实数据</span> <span class="badge">无假造内容</span></div>
+
+<div class="node">
+  <h2 id="nt2"></h2>
+  <div class="meta" id="nmeta"></div>
+  <div id="srcs"></div>
+  <div style="padding:10px 0 14px"><button onclick="toast('已撤销合并：两条来源回到各自章节，claim 不删除（设计演示，未写库）')">撤销合并</button></div>
+</div>
+
+<div class="var">
+  <h3 id="vt"></h3>
+  <div class="row">
+    <img class="shot" id="vshot" onclick="openVid('vclip')">
+    <div>
+      <div class="q" id="vwhy"></div>
+      <div class="meta num" id="vd"></div>
+      <div class="links"><a id="vclip" target="_blank">▶ 回跳本地片段（54s）</a><a id="vbili" target="_blank">↗ B 站原片</a></div>
+    </div>
+  </div>
+</div>
+<div class="note" id="foot"></div>
+<div id="toast"></div>
+</div>
+<script>
+const D = {"node": {"title": "站姿显瘦：重心偏到一侧，一只脚微微向前", "system": "人像摆姿", "trunk": "重心与腿线"}, "sources": [{"rid": "res_dd92c1ea01", "title": "万能显瘦拍照法| 构图+姿势教程", "up": "莫四七moskiki", "page": 1, "url": "https://www.bilibili.com/video/BV1nt4y1s7Cv", "t": 44.0, "shot": "shots/ea01_44.jpg", "claim_t": 40.0, "quote": "站姿拍照让拍摄者离两米、手机放胸前、脚底贴边，再膝盖微屈斜侧向前", "kind": "现场示范", "quality": 0.42, "claim_stored": "站姿拍照让拍摄者离两米、手机放胸前、脚底贴边，再膝盖微屈斜侧向前", "clip": "http://127.0.0.1:8902/media/res_dd92c1ea01/clip.mp4#t=44", "bili": "https://www.bilibili.com/video/BV1nt4y1s7Cv?t=44"}, {"rid": "res_00df447592", "title": "如何在照片中摆出优雅女士的姿势？", "up": "优雅学院CA", "page": 1, "url": "https://www.bilibili.com/video/BV1WCLb6hEEa", "t": 164.0, "shot": "shots/7592_164.jpg", "claim_t": 150.5, "quote": "不要把重心平均压在两只脚上，而是把重心转到一侧，再让一只脚微微向前", "kind": "样张讲解", "quality": 0.55, "claim_stored": "当你站着拍照时，小细节会带来很大差别，不要把重心平均压在两只脚上，而是把重心转到一侧，再让一只脚微微向前。", "clip": "http://127.0.0.1:8902/media/res_00df447592/clip.mp4#t=164", "bili": "https://www.bilibili.com/video/BV1WCLb6hEEa?t=164"}], "variant": {"title": "近姿：膝盖微曲、重心更低（同一个站姿家族，不是同一个姿势）", "why": "同为站姿叉腰，但膝盖弯曲、重心下沉；保留为变体，不并入主 claim", "rid": "res_dd92c1ea01", "t": 54.0, "shot": "shots/near_54.jpg", "clip": "http://127.0.0.1:8902/media/res_dd92c1ea01/clip.mp4#t=54", "bili": "https://www.bilibili.com/video/BV1nt4y1s7Cv?t=54", "d_same": 0.377, "d_near": 0.104, "d_diff": 0.595, "vlm": "near（同站姿，膝盖更曲、重心更低）"}, "diff_shot": "shots/diff_38.jpg", "base": "http://127.0.0.1:8902"};
+document.getElementById('nt').textContent = D.node.title;
+document.getElementById('nt2').textContent = D.node.title;
+document.getElementById('nmeta').innerHTML =
+  `体系：${D.node.system} · 主干：${D.node.trunk} · <b>2 个来源</b> · 1 条近姿变体（单独保留）`;
+document.getElementById('srcs').innerHTML = D.sources.map(s => `
+  <div class="src">
+    <img class="shot" src="${s.shot}" onclick="openVid('c_${s.rid}')">
+    <div>
+      <h3>${s.title}</h3>
+      <div class="meta">${s.up} · P${s.page} · 证据 ${fmt(s.t)} · ${s.kind} · 质量分 ${s.quality}</div>
+      <div class="q">「${s.quote}」</div>
+      <div class="links">
+        <a id="c_${s.rid}" href="${s.clip}" target="_blank">▶ 回跳这一秒（本地片段 ${fmt(s.t)}）</a>
+        <a href="${s.bili}" target="_blank">↗ B 站原片</a>
+      </div>
+    </div>
+  </div>`).join('');
+document.getElementById('vt').textContent = D.variant.title;
+document.getElementById('vwhy').textContent = D.variant.why;
+document.getElementById('vd').innerHTML =
+  `姿态关键点距离（髋中心归一、髋线转正）：主姿 vs 同姿来源 <b>${D.variant.d_same}</b> · ` +
+  `主姿 vs 本变体 <b>${D.variant.d_near}</b> · 主姿 vs 明显不同（坐姿） <b>${D.variant.d_diff}</b>`;
+document.getElementById('vshot').src = D.variant.shot;
+document.getElementById('vclip').href = D.variant.clip;
+document.getElementById('vbili').href = D.variant.bili;
+document.getElementById('foot').innerHTML =
+  '读数：<b>跨视频的「同姿」关键点距离（' + D.variant.d_same + '）比同视频的「近姿」（' +
+  D.variant.d_near + '）还大</b> —— 说明 2D 关键点距离不能直接用来跨机位判同姿，' +
+  '它只适合做「有没有人 / 姿势变了没有」的触发；跨视频聚合靠 claim 文本 + 视觉复核，' +
+  '这就是变体要单独保留、而不是被关键点强行合并的原因。<br>' +
+  '说明：聚合关系是人工确认后写进 Demo 的；姿态距离是真实算出来的；截图是从 data/resources/&lt;id&gt;/clip.mp4 真实抽的帧。';
+function fmt(t){const m=Math.floor(t/60),s=Math.round(t%60);return `${m}:${String(s).padStart(2,'0')}`}
+function openVid(id){const a=document.getElementById(id); if(a) window.open(a.href,'_blank')}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
+</script></body></html>

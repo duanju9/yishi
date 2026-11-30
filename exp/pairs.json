@@ -1,0 +1,264 @@
+{
+ "pairs": [
+  {
+   "gt": "same",
+   "a": [
+    "res_00df447592",
+    164.0
+   ],
+   "b": [
+    "res_dd92c1ea01",
+    44.0
+   ],
+   "note": "V2 白裙叉腰站姿（样张，画面里还烧着同一句话）/ V4 叉腰站姿（现场示范）",
+   "verdict": "different",
+   "why": "图1重心偏移站立，图2叉腰站立",
+   "diff": "手部位置与重心不同",
+   "prompt_tokens": 537,
+   "latency": 1.161
+  },
+  {
+   "gt": "near",
+   "a": [
+    "res_dd92c1ea01",
+    44.0
+   ],
+   "b": [
+    "res_dd92c1ea01",
+    54.0
+   ],
+   "note": "同为站姿叉腰，后者膝盖微曲、重心更低",
+   "verdict": "same",
+   "why": "均为站立叉腰，手位与躯干关系一致",
+   "diff": "无显著差异",
+   "prompt_tokens": 545,
+   "latency": 0.731
+  },
+  {
+   "gt": "different",
+   "a": [
+    "res_dd92c1ea01",
+    44.0
+   ],
+   "b": [
+    "res_dd92c1ea01",
+    38.0
+   ],
+   "note": "站姿叉腰 vs 坐姿伸腿",
+   "verdict": "different",
+   "why": "一站一坐，姿势完全不同",
+   "diff": "站姿叉腰 vs 坐姿伸腿",
+   "prompt_tokens": 545,
+   "latency": 1.003
+  },
+  {
+   "gt": "same",
+   "a": [
+    "res_00df447592",
+    176.0
+   ],
+   "b": [
+    "res_dd92c1ea01",
+    44.0
+   ],
+   "note": "同一对来源，但证据帧换成 176s（对比：结论随取帧变化）",
+   "verdict": "near",
+   "why": "均为站立叉腰，手部位置略有不同",
+   "diff": "一手叉腰，另一手位置不同",
+   "prompt_tokens": 537,
+   "latency": 1.208
+  }
+ ],
+ "crop": {
+  "n_pos": 23,
+  "with_crop": 23,
+  "detected": 8,
+  "recall_crop": 0.348,
+  "rows": [
+   {
+    "idx": 2,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_817859d40e_63.jpg",
+    "pred": false,
+    "desc": "坐姿双手交叠放腿上",
+    "prompt_tokens": 317
+   },
+   {
+    "idx": 3,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_817859d40e_88.jpg",
+    "pred": false,
+    "desc": "坐姿抱书于胸前",
+    "prompt_tokens": 294
+   },
+   {
+    "idx": 4,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_817859d40e_113.jpg",
+    "pred": false,
+    "desc": "双手放胸前站姿",
+    "prompt_tokens": 305
+   },
+   {
+    "idx": 6,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_817859d40e_164.jpg",
+    "pred": false,
+    "desc": "侧身抬头远望",
+    "prompt_tokens": 302
+   },
+   {
+    "idx": 7,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_817859d40e_189.jpg",
+    "pred": false,
+    "desc": "侧身站立半身照",
+    "prompt_tokens": 307
+   },
+   {
+    "idx": 10,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_817859d40e_265.jpg",
+    "pred": false,
+    "desc": "画面无完整人物",
+    "prompt_tokens": 331
+   },
+   {
+    "idx": 17,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_dd92c1ea01_28.jpg",
+    "pred": true,
+    "desc": "坐姿双腿并拢双手放膝",
+    "prompt_tokens": 314
+   },
+   {
+    "idx": 18,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_dd92c1ea01_33.jpg",
+    "pred": false,
+    "desc": "坐姿双腿交叠",
+    "prompt_tokens": 331
+   },
+   {
+    "idx": 19,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_dd92c1ea01_38.jpg",
+    "pred": true,
+    "desc": "坐姿伸腿，手指向腿部",
+    "prompt_tokens": 299
+   },
+   {
+    "idx": 20,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_dd92c1ea01_43.jpg",
+    "pred": true,
+    "desc": "叉腰站立展示全身穿搭",
+    "prompt_tokens": 317
+   },
+   {
+    "idx": 21,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_dd92c1ea01_49.jpg",
+    "pred": true,
+    "desc": "侧身站立单臂前伸",
+    "prompt_tokens": 297
+   },
+   {
+    "idx": 22,
+    "gt": "D",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_dd92c1ea01_54.jpg",
+    "pred": true,
+    "desc": "站立叉腰侧身摆拍",
+    "prompt_tokens": 305
+   },
+   {
+    "idx": 24,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_12.jpg",
+    "pred": false,
+    "desc": "双手托腮微笑",
+    "prompt_tokens": 297
+   },
+   {
+    "idx": 25,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_37.jpg",
+    "pred": false,
+    "desc": "黄裙女子站立持墨镜",
+    "prompt_tokens": 307
+   },
+   {
+    "idx": 26,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_62.jpg",
+    "pred": false,
+    "desc": "半身站立低头微笑",
+    "prompt_tokens": 317
+   },
+   {
+    "idx": 27,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_87.jpg",
+    "pred": true,
+    "desc": "站立一手提包一手叉腰",
+    "prompt_tokens": 323
+   },
+   {
+    "idx": 28,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_112.jpg",
+    "pred": true,
+    "desc": "男士站立插兜侧望",
+    "prompt_tokens": 299
+   },
+   {
+    "idx": 29,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_137.jpg",
+    "pred": false,
+    "desc": "两人并肩站立大笑",
+    "prompt_tokens": 317
+   },
+   {
+    "idx": 30,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_162.jpg",
+    "pred": true,
+    "desc": "站立插兜拿包",
+    "prompt_tokens": 307
+   },
+   {
+    "idx": 31,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_187.jpg",
+    "pred": false,
+    "desc": null,
+    "prompt_tokens": 311
+   },
+   {
+    "idx": 33,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_237.jpg",
+    "pred": false,
+    "desc": "坐姿托腮，半身示范",
+    "prompt_tokens": 303
+   },
+   {
+    "idx": 34,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_262.jpg",
+    "pred": false,
+    "desc": "无完整摆姿主体",
+    "prompt_tokens": 302
+   },
+   {
+    "idx": 35,
+    "gt": "P",
+    "crop": "D:\\黑客松\\黑客松dsh\\exp\\frames\\crops\\res_00df447592_287.jpg",
+    "pred": false,
+    "desc": "坐姿举酒杯半身像",
+    "prompt_tokens": 305
+   }
+  ]
+ }
+}
