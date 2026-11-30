@@ -79,6 +79,76 @@ def _json(text: str) -> dict:
         raise
 
 
+CONFLICT_SYS = (
+    "你是知识冲突扫描器。给你两组陈述：N 是刚从一支新视频里抽出来的，O 是用户已有的知识。\n"
+    "只找真正的矛盾：同一件事，但做法、结论或数值互相排斥，照做会得到不同结果。\n"
+    "不算矛盾：互补的步骤、不同场景下的不同做法、一个是另一个的前提、只是用词不同。\n"
+    "没有矛盾就返回空数组。只输出 JSON。"
+)
+
+
+def find_conflicts(new_items: list[str], old_items: list[str], max_n: int = 4) -> list[dict]:
+    """一次性扫全片的新 claim 与旧 claim，返回 [{n, o, why}]"""
+    if not new_items or not old_items:
+        return []
+    n_txt = "\n".join(f"N{i+1}. {s}" for i, s in enumerate(new_items))
+    o_txt = "\n".join(f"O{j+1}. {s}" for j, s in enumerate(old_items))
+    user = (f"新陈述：\n{n_txt}\n\n已有陈述：\n{o_txt}\n\n"
+            f"找出最多 {max_n} 对矛盾，严格按这个结构输出："
+            '{"items":[{"n":1,"o":3,"why":"20字以内的理由"}]}')
+    try:
+        data = _json(chat([{"role": "system", "content": CONFLICT_SYS},
+                           {"role": "user", "content": user}], json_mode=True,
+                          max_tokens=800, temperature=0))
+    except Exception:
+        return []
+    out = []
+    for it in (data.get("items") or [])[:max_n]:
+        try:
+            n, o = int(it.get("n")) - 1, int(it.get("o")) - 1
+        except Exception:
+            continue
+        if 0 <= n < len(new_items) and 0 <= o < len(old_items):
+            out.append({"n": n, "o": o, "why": (it.get("why") or "")[:40]})
+    return out
+
+
+JUDGE_SYS = (
+    "你是知识关系裁判。给你成对的陈述（A 是新增视频里的一句话，B 是用户已有的知识），"
+    "判断它们的关系，只输出 JSON。\n"
+    "same：说的是同一件事，结论一致。\n"
+    "complement：同一主题但讲的是不同侧面或不同步骤，可以并存。\n"
+    "conflict：同一件事，但做法/结论互相矛盾（含相反的建议、互斥的数值或标准）。\n"
+    "unrelated：主题不同，或只是碰巧共用了词。\n"
+    "判不准就选 complement，不要硬判冲突。"
+)
+
+
+def judge_pairs(pairs: list[tuple[str, str]]) -> list[dict]:
+    """成对判断关系。返回 [{relation, why}]，与输入同序。"""
+    if not pairs:
+        return []
+    lines = "\n".join(f"{i+1}. A: {a}\n   B: {b}" for i, (a, b) in enumerate(pairs))
+    user = ("逐条判断下面每一对的关系：\n" + lines +
+            '\n\n严格按这个结构输出：{"items":[{"i":1,"relation":"conflict","why":"20字以内的理由"}]}')
+    try:
+        data = _json(chat([{"role": "system", "content": JUDGE_SYS},
+                           {"role": "user", "content": user}], json_mode=True,
+                          max_tokens=1200, temperature=0))
+    except Exception:
+        return [{"relation": "", "why": ""} for _ in pairs]
+    out = [{"relation": "", "why": ""} for _ in pairs]
+    for item in data.get("items") or []:
+        try:
+            i = int(item.get("i")) - 1
+        except Exception:
+            continue
+        if 0 <= i < len(out):
+            out[i] = {"relation": item.get("relation") or "",
+                      "why": (item.get("why") or "")[:40]}
+    return out
+
+
 SYS = (
     "你是「弈识」的知识拆解器，负责把一段真实的 B 站视频字幕整理成可独立调用的知识单元。\n"
     "铁律：\n"

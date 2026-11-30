@@ -207,8 +207,14 @@ _APERTURE = __import__("re").compile(r"f/(\d+(?:\.\d+)?)", __import__("re").I)
 _DIM = __import__("re").compile(r"(\d+(?:\.\d+)?)\s*(mm|cm|米|m|档|秒|分钟|小时|天|%|倍|ev)")
 
 
+_SYN = {"沙": "砂", "公分": "厘米", "呎": "英尺", "ｆ": "f", "／": "/"}
+
+
 def _grams(text: str) -> set[str]:
-    t = "".join(ch for ch in (text or "") if ch.isalnum())
+    t = text or ""
+    for a, b in _SYN.items():
+        t = t.replace(a, b)
+    t = "".join(ch for ch in t if ch.isalnum())
     return {t[i:i + 2] for i in range(len(t) - 1)}
 
 
@@ -303,6 +309,36 @@ def ensure_branch(state: dict, name: str) -> str:
     return bid
 
 
+def _relations(claims: list[dict], pool: list[tuple]) -> dict:
+    """每条 claim 在候选池里的最佳对手 + 关系判定。pool = [(node, move)]"""
+    plan = []
+    for k in claims:
+        scored = sorted(((_similar(k["statement"], m["t"]), n, m) for n, m in pool),
+                        key=lambda x: -x[0])
+        plan.append((k, [s for s in scored if s[0] > 0.05][:1]))
+    to_judge, idx = [], []
+    for i, (k, tops) in enumerate(plan):
+        for sim, n, m in tops:
+            idx.append(i)
+            to_judge.append((k["statement"], m["t"]))
+    verdicts = llm.judge_pairs(to_judge[:8]) if (llm.available() and to_judge) else []
+    vmap = {idx[i]: verdicts[i] for i in range(min(len(verdicts), len(idx)))}
+    out = {}
+    for i, (k, tops) in enumerate(plan):
+        if tops:
+            sim, node, move = tops[0]
+            out[i] = (node, move, vmap.get(i) or {})
+    return out
+
+
+def _conflict_entry(k: dict, node: dict, move: dict, v: dict, meta: dict, src: dict) -> dict:
+    return {"a": k["statement"], "aFrom": meta.get("up") or "", "aQuality": src["quality"],
+            "aUrl": src["url"], "b": move.get("t"),
+            "bFrom": move.get("from") or node.get("title") or "已有",
+            "bQuality": move.get("q") or 0, "bNode": node["id"],
+            "why": v.get("why") or "同一件事的两种说法"}
+
+
 def graft(rid: str, meta: dict, chs: list[dict], dur: float,
           overview: str = "", tags: list[str] | None = None) -> int:
     """把章节写进树：能合并就合并，合并不了才新开一枝。"""
@@ -318,12 +354,18 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                 "tags": list(tags or []) + all_kw}
     home, home_score = engine.detect_branch(state, res_text)
     if home == "b_inbox" or home_score < 0.3:
-        cand = meta.get("tname") or (all_kw[0] if all_kw else "其他")
+        from collections import Counter
+        top_kw = [w for w, _ in Counter([k for k in all_kw if len(k) >= 2]).most_common(3)]
+        cand = meta.get("tname") or (top_kw[0] if top_kw else "其他")
+        if len(cand) < 2 or cand.isdigit():
+            cand = "其他"
         home = ensure_branch(state, cand)
 
     added = 0
     merged = 0
     conflict_n = 0
+    fresh_nodes: dict[str, dict] = {}
+    new_claims: list[tuple[dict, str]] = []
     for ch in chs:
         text = ch["title"] + " " + ch["summary"] + " " + " ".join(ch["keywords"])
         branch = home
@@ -345,29 +387,26 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
         if best and best_score >= 0.55:
             best.setdefault("sources", []).append(src)
             best.setdefault("moves", [])
-            for k in claims:
-                rel = "new"
-                for m in best["moves"]:
-                    r = relation(k["statement"], m.get("t") or "")
-                    if r == "same":
-                        rel = "same"
-                        break
-                    if r == "conflict":
-                        rel = "conflict"
-                        best.setdefault("conflicts", [])
-                        if len(best["conflicts"]) < 6:
-                            best["conflicts"].append({
-                                "a": k["statement"], "aFrom": meta.get("up") or "",
-                                "aQuality": src["quality"],
-                                "b": m.get("t"), "bFrom": m.get("from") or "已有",
-                                "bQuality": m.get("q") or 0,
-                                "why": "同一件事的两种说法",
-                            })
-                        break
-                if rel == "same":
+            pool = [(n, m) for n in state["nodes"] if n.get("branch") == home and n is not best
+                    for m in (n.get("moves") or []) if m.get("t")]
+            rel = _relations(claims, pool + [(best, m) for m in best.get("moves") or []])
+            for i, k in enumerate(claims):
+                got = rel.get(i)
+                if not got:
+                    if len(best["moves"]) < 10:
+                        best["moves"].append({"t": k["statement"], "why": "", "t_sec": k["t"],
+                                              "from": meta.get("up") or "", "q": src["quality"]})
+                        merged += 1
+                    continue
+                node, move, v = got
+                final = v.get("relation") or relation(k["statement"], move["t"])
+                if final == "same":
                     merged += 1
-                elif rel == "conflict":
+                elif final == "conflict":
                     conflict_n += 1
+                    best.setdefault("conflicts", [])
+                    if len(best["conflicts"]) < 6:
+                        best["conflicts"].append(_conflict_entry(k, node, move, v, meta, src))
                 elif len(best["moves"]) < 10:
                     best["moves"].append({"t": k["statement"], "why": "", "t_sec": k["t"],
                                           "from": meta.get("up") or "", "q": src["quality"]})
@@ -397,9 +436,65 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
             state["nodes"].append(node)
             node_id = node["id"]
             added += 1
+            # 新节点也要跟同枝已有知识对一遍，矛盾照样标出来
+            pool = [(n, m) for n in state["nodes"] if n.get("branch") == home and n is not node
+                    for m in (n.get("moves") or []) if m.get("t")]
+            rel = _relations(claims, pool)
+            for i, k in enumerate(claims):
+                got = rel.get(i)
+                if not got:
+                    continue
+                other, move, v = got
+                final = v.get("relation") or relation(k["statement"], move["t"])
+                if final == "conflict":
+                    conflict_n += 1
+                    node.setdefault("conflicts", [])
+                    if len(node["conflicts"]) < 6:
+                        node["conflicts"].append(_conflict_entry(k, other, move, v, meta, src))
         for k in claims:
             if not k.get("node_id"):
                 store.set_node(k["id"], node_id)
+            new_claims.append((k, node_id))
+
+    # 全片冲突扫描：这条视频的所有新 claim 一次性对撞同枝旧知识
+    if llm.available() and new_claims:
+        old_pool = []
+        this_url = meta.get("url") or ""
+        for n in state["nodes"]:
+            if n.get("branch") != home:
+                continue
+            urls = " ".join(s.get("url") or "" for s in n.get("sources") or [])
+            if this_url and this_url in urls:
+                continue          # 跳过这次刚写进去的
+            for m in (n.get("moves") or []):
+                if m.get("t"):
+                    old_pool.append((n, m))
+        old_pool = old_pool[:24]
+        if old_pool:
+            news = [k["statement"] for k, _ in new_claims][:12]
+            olds = [m["t"] for _, m in old_pool]
+            try:
+                hits = llm.find_conflicts(news, olds)
+            except Exception:
+                hits = []
+            byid = {n["id"]: n for n in state["nodes"]}
+            for hit in hits:
+                k, nid = new_claims[hit["n"]]
+                onode, omove = old_pool[hit["o"]]
+                target = byid.get(nid)
+                if not target:
+                    continue
+                target.setdefault("conflicts", [])
+                if len(target["conflicts"]) >= 6:
+                    continue
+                conflict_n += 1
+                target["conflicts"].append({
+                    "a": k["statement"], "aFrom": meta.get("up") or "",
+                    "aQuality": quality_of(meta, len(new_claims)),
+                    "b": omove["t"], "bFrom": omove.get("from") or onode.get("title") or "已有",
+                    "bQuality": omove.get("q") or 0, "bNode": onode["id"],
+                    "why": hit.get("why") or "同一件事的两种说法",
+                })
 
     # 新节点和旧知识的关系
     for n in state["nodes"]:
