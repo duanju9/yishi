@@ -508,7 +508,7 @@ def _claim(k: dict, meta: dict, src: dict, why: str = "", status: str = "ok") ->
         "q": src["quality"],
         "status": status,
         "sources": [{"up": meta.get("up") or "", "url": src["url"], "t": k["t"],
-                     "q": src["quality"]}],
+                     "title": src.get("title") or "", "q": src["quality"]}],
         "support": 1,
     }
 
@@ -517,7 +517,8 @@ def _attach(move: dict, meta: dict, src: dict, t: float) -> None:
     """同一件事又出现了一次：只加来源，不新增 claim。"""
     move.setdefault("cid", _cid(move.get("t") or ""))
     srcs = move.setdefault("sources", [])
-    srcs.append({"up": meta.get("up") or "", "url": src["url"], "t": t, "q": src["quality"]})
+    srcs.append({"up": meta.get("up") or "", "url": src["url"], "t": t,
+                 "title": src.get("title") or "", "q": src["quality"]})
     move["support"] = len(srcs)
     if src["quality"] > (move.get("q") or 0):
         move["q"] = src["quality"]

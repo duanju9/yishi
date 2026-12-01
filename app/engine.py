@@ -439,6 +439,27 @@ def timestamp_url(url: str, t: int) -> str:
 
 # ---------------------------------------------------------------- recall
 
+def _source_label(src: dict | None, node_src: dict | None) -> str:
+    """一条来源该显示什么标题。
+
+    2026-12-01 QA r2 #6：`title` 取的是节点时间戳的标题（视频 1），而 `up/url`
+    取 claim 级来源（视频 2），同一条召回里混了两个视频。标题必须和 url 同源；
+    拿不到标题就退成 BV 号，宁可少信息也不张冠李戴。
+    """
+    src = src or {}
+    node_src = node_src or {}
+    if src.get("title"):
+        return src["title"]
+    url = src.get("url") or ""
+    if url and url == (node_src.get("url") or ""):
+        return node_src.get("title") or ""
+    m = re.search(r"(BV[0-9A-Za-z]+)", url)
+    if m:
+        page = re.search(r"[?&]p=(\d+)", url)
+        return m.group(1) + (f" · P{page.group(1)}" if page else "")
+    return node_src.get("title") or ""
+
+
 def recall(state: dict, query: str) -> dict:
     query = (query or "").strip()
     idx = Index(state)
@@ -553,8 +574,7 @@ def recall(state: dict, query: str) -> dict:
                 "layer": n.get("layer") or layer_of(n.get("mastery", 0)),
                 "support": m.get("support") or len(claim_srcs) or 0,
                 "conflict": m.get("status") == "conflict",
-                "source": {"title": (top_src or {}).get("title") or (ts or {}).get("title")
-                                      or node_src.get("title"),
+                "source": {"title": _source_label(top_src, node_src),
                            "up": src_up,
                            "url": src_url,
                            "at": timestamp_url(src_url or "", src_t or 0),

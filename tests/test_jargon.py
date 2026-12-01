@@ -14,8 +14,6 @@ import urllib.request
 import pytest
 from http.server import ThreadingHTTPServer
 
-import pytest
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app"))
 sys.path.insert(0, os.path.join(ROOT, "exp"))
@@ -26,6 +24,21 @@ import server  # noqa: E402
 
 REQUIRED = ("term", "category", "element", "plain", "check")
 SEED_DOMAINS = ("video", "fish", "work", "game")
+
+
+def _has_resources() -> bool:
+    try:
+        return bool(store.list_resources())
+    except Exception:
+        return False
+
+
+# QA r2 的 F6：本文件多数用例要读本机库里的真实资源，干净 checkout（空库）必红。
+# 依赖外部数据就如实跳过，不假装通过，也不把脏数据写进测试。
+pytestmark = pytest.mark.skipif(
+    not _has_resources(),
+    reason="黑话端到端用例依赖真实资源；空库（干净 checkout / CI）没有素材",
+)
 
 
 # ---------------------------------------------------------------- 工具
@@ -129,11 +142,7 @@ def test_never_seen_term_is_known_false_with_no_videos():
     assert unknown, "摄影域所有词都命中了，测不出置灰态"
     for item in unknown:
         assert item["videos"] == []
-    known = [x for x in items if x["known"] and x["videos"]]
-    if not known:
-        # 空库（干净 checkout / CI）没有摄影素材，命中态根本测不出来。
-        # 如实跳过，不假装通过（QA r2 的 F6：这条用例依赖本机库）。
-        pytest.skip("本机库没有已命中的黑话词（空库），无法验证命中对照")
+    assert any(x["known"] and x["videos"] for x in items), "应该有命中的词作为对照"
     real = {r["id"] for r in store.list_resources()}
     for item in items:
         assert set(item["videos"]) <= real, f"{item['term']} 关联了不存在的资源"
