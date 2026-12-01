@@ -554,6 +554,22 @@ def _conflict_entry(k: dict, node: dict, move: dict, v: dict, meta: dict, src: d
             "why": v.get("why") or "同一件事的两种说法"}
 
 
+def _conflict_snapshot(state: dict, home: str, limit: int = 24) -> list[tuple]:
+    """冲突候选快照：必须在写入本片知识之前取。
+
+    2026-12-01 H6 实测的坑：原来在写完之后按"节点来源 URL 是否含本片"排除，
+    merged 节点头上会挂上本片来源，于是**整批被当成自己跳过**，old_pool 为空，
+    一条冲突都判不出来。改为提前取快照，不再看 URL。
+
+    同枝优先，再补其它枝（跨枝碰撞本来就是产品要的能力），总数封顶。
+    """
+    moves = [(n, m) for n in state.get("nodes") or []
+             for m in (n.get("moves") or []) if m.get("t")]
+    same = [(n, m) for n, m in moves if n.get("branch") == home]
+    other = [(n, m) for n, m in moves if n.get("branch") != home]
+    return (same + other)[:limit]
+
+
 def graft(rid: str, meta: dict, chs: list[dict], dur: float,
           overview: str = "", tags: list[str] | None = None,
           system: dict | None = None) -> dict:
@@ -580,6 +596,8 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
     added = 0
     merged = 0
     conflict_n = 0
+    # 先取快照：下面的写入会给 merged 节点挂上本片来源，之后再取就取不到了
+    conflict_pool = _conflict_snapshot(state, home)
     fresh_nodes: dict[str, dict] = {}
     new_claims: list[tuple[dict, str]] = []
     for ch in chs:
@@ -706,20 +724,9 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                 store.set_node(k["id"], node_id)
             new_claims.append((k, node_id))
 
-    # 全片冲突扫描：这条视频的所有新 claim 一次性对撞同枝旧知识
+    # 全片冲突扫描：这条视频的所有新 claim 一次性对撞**本片写入前**的旧知识
     if llm.available() and new_claims:
-        old_pool = []
-        this_url = meta.get("url") or ""
-        for n in state["nodes"]:
-            if n.get("branch") != home:
-                continue
-            urls = " ".join(s.get("url") or "" for s in n.get("sources") or [])
-            if this_url and this_url in urls:
-                continue          # 跳过这次刚写进去的
-            for m in (n.get("moves") or []):
-                if m.get("t"):
-                    old_pool.append((n, m))
-        old_pool = old_pool[:24]
+        old_pool = conflict_pool
         if old_pool:
             news = [k["statement"] for k, _ in new_claims][:12]
             olds = [m["t"] for _, m in old_pool]
