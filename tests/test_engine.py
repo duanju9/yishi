@@ -81,13 +81,44 @@ def test_disagree_means_no_review():
     assert c["done"] is True
 
 
-def test_agree_adjusts_mastery_up_disagree_down():
+def test_agree_records_confirmation_without_touching_mastery():
+    """认可 = 认知确认，不是掌握（审计 P0-3 / #32）。
+
+    旧用例名 `test_agree_adjusts_mastery_up_disagree_down`，断言"认可 +4 掌握度"，
+    正是把 bug 锁成预期的写法。17 次认可就能把 0 抬到 68 并清空复习排期，
+    而一次实践都没做过。
+    """
     st = make_state(mastery=10)
     engine.set_commitment(st, "n1", agree="yes")
-    assert st["nodes"][0]["mastery"] == 14
+    node = st["nodes"][0]
+    assert node["mastery"] == 10, "认可不得推进掌握度"
+    assert node["confirm"]["count"] == 1
+    assert node["confirm"]["yes"] == 1
+
     st2 = make_state(mastery=10)
     engine.set_commitment(st2, "n1", agree="no")
-    assert st2["nodes"][0]["mastery"] == 5
+    assert st2["nodes"][0]["mastery"] == 5, "否认是负向证据，仍然扣分"
+    assert st2["nodes"][0]["confirm"]["no"] == 1
+
+
+def test_seventeen_agreements_do_not_make_a_node_mastered():
+    """旧行为：17 次认可 → mastery=68、usedCount=0、复习排期被清空。"""
+    st = make_state()
+    for _ in range(17):
+        engine.set_commitment(st, "n1", agree="yes")
+    node = st["nodes"][0]
+    assert node["mastery"] == 0, "没有一次实践，掌握度不得上涨"
+    assert node.get("usedCount", 0) == 0
+    assert node["confirm"]["count"] == 17
+    assert node["commitment"]["due"] is not None, "仍然要排复习，不能判'内化'"
+
+
+def test_practice_still_advances_mastery():
+    """掌握度只能由实践证据推进：复习"记得"仍然加分。"""
+    st = make_state()
+    engine.set_commitment(st, "n1", agree="yes")
+    engine.review(st, "n1", remembered=True)
+    assert st["nodes"][0]["mastery"] == 4
 
 
 # ---------------------------------------------------------------- 复习反馈

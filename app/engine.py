@@ -979,9 +979,20 @@ def set_commitment(state: dict, node_id: str, agree: str = "yes", scenario: str 
         "when": (when or "")[:40], "note": (note or "")[:120],
         "at": now_iso(), "stage": stage, "due": due, "done": due is None,
     }
-    delta = {"yes": 4, "partial": 1, "no": -5}[agree]
-    node["mastery"] = max(0, min(100, node.get("mastery", 0) + delta))
-    node["layer"] = layer_of(node["mastery"])
+    # 认知确认 ≠ 掌握（审计 P0-3 / #32）。
+    # 认可只记录"我认这件事"，不推进掌握度；掌握度只能由实践证据推进
+    # （复习反馈 review、真实使用 usedCount）。否认是负向证据，仍然扣分。
+    conf = node.get("confirm") or {}
+    node["confirm"] = {
+        "agree": agree,
+        "count": int(conf.get("count") or 0) + 1,
+        "yes": int(conf.get("yes") or 0) + (1 if agree == "yes" else 0),
+        "no": int(conf.get("no") or 0) + (1 if agree == "no" else 0),
+        "at": now_iso(),
+    }
+    if agree == "no":
+        node["mastery"] = max(0, node.get("mastery", 0) - 5)
+        node["layer"] = layer_of(node["mastery"])
     state.setdefault("events", []).insert(0, {
         "t": now_iso(), "type": "commit",
         "text": f"《{clip(node.get('title'), 18)}》"
