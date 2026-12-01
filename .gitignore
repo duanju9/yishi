@@ -50,3 +50,4 @@ exp/bench*.log
 
 # codex 运行产物
 .codex-art/
+data/yishi.db.bak-*

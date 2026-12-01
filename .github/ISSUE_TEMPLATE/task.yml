@@ -1,0 +1,137 @@
+name: 任务卡
+description: 弈识研发任务标准卡（SuperAgent / Worker 唯一认领入口）
+title: "[Txx] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本模板是任务的**唯一事实源**。Worker 只按卡面执行，卡面之外一律先停下问。
+        创建后由 Router 打 `priority:*` / `role:*` / `status:*` 标签；**标签不代替测试结果**。
+
+  - type: dropdown
+    id: task_type
+    attributes:
+      label: 任务类型
+      options:
+        - 审计（audit）
+        - 契约冻结（contract）
+        - 知识拆分（knowledge）
+        - 记忆归纳（memory）
+        - 认知碰撞（collision）
+        - 前端 / 调试台（frontend）
+        - 独立测试 / 对照实验（qa）
+        - 集成与验收（integration）
+        - 流程 / 环境（infra）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 优先级
+      options:
+        - "P0 · 阻断验收"
+        - "P1 · 本轮必须"
+        - "P2 · 可延后"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: 负责角色
+      description: 一个任务只有一个主责角色；跨角色协作写进「依赖 Issue」。
+      options:
+        - architecture
+        - knowledge
+        - memory
+        - collision
+        - frontend
+        - qa
+    validations:
+      required: true
+
+  - type: input
+    id: depends_on
+    attributes:
+      label: 依赖 Issue
+      description: 形如 `#12, #15`；没有依赖填「无」。依赖未关闭时本任务只能是 status:blocked。
+      placeholder: "无"
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标
+      description: 一句话，可判定。不要写「优化体验」这类无法验收的话。
+      placeholder: 例：真实视频摄入后，每条 claim 的秒数都能在原始字幕/ASR 段里找到对应行。
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: 范围
+      description: 允许改动的文件/模块/表/路由，逐条列。
+    validations:
+      required: true
+
+  - type: textarea
+    id: forbidden
+    attributes:
+      label: 不允许修改的内容
+      description: 默认至少包含：共享 Schema、数据库迁移、公共 API 契约、其它角色的目录。
+    validations:
+      required: true
+
+  - type: input
+    id: specs
+    attributes:
+      label: 关联 Specs
+      description: docs/specs/*.md 路径；没有 spec 的任务不允许进入 running。
+      placeholder: docs/specs/ingest.md
+    validations:
+      required: true
+
+  - type: textarea
+    id: contract
+    attributes:
+      label: 输入输出契约
+      description: 输入从哪来、输出到哪去、字段名与类型。跨角色的字段必须引用已冻结的契约文档。
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收测试
+      description: 逐条写可执行判据（命令 + 期望）。QA 独立执行，开发自测不算。
+    validations:
+      required: true
+
+  - type: textarea
+    id: real_data
+    attributes:
+      label: 真实数据要求
+      description: 必须用哪些真实素材（视频/音频/数据库/模型），禁止 mock 的范围，失败时允许返回什么。
+    validations:
+      required: true
+
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 交付物
+      description: 分支 / PR / 报告路径 / 迁移脚本 / 测试记录。
+    validations:
+      required: true
+
+  - type: textarea
+    id: blockers
+    attributes:
+      label: 阻塞项
+      description: 现在卡在哪。没有就写「无」。
+      placeholder: "无"
+    validations:
+      required: true
