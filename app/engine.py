@@ -425,8 +425,14 @@ def best_timestamp(node: dict, query: str) -> dict | None:
 
 
 def timestamp_url(url: str, t: int) -> str:
+    """把秒数写进 URL；已有 t= 参数时替换而不是追加。
+
+    2026-12-01 H3 验证发现：来源 url 本身带 t=0，再追加会得到 &t=0&t=53，
+    B 站只认第一个 t，点开永远停在 0 秒。
+    """
     if not url:
         return url
+    url = re.sub(r"([?&])t=\d+", r"\1", url).rstrip("?&")
     sep = "&" if "?" in url else "?"
     return f"{url}{sep}t={int(t)}"
 
