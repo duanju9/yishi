@@ -273,10 +273,15 @@ def _run(rid: str, max_seconds: float) -> None:
             if llm_info.get("overview"):
                 store.update_resource(rid, overview=llm_info["overview"],
                                       tags=json.dumps(llm_info.get("tags") or [], ensure_ascii=False))
-            store.update_resource(rid, analyzer="deepseek")
-            store.log("llm", f"DeepSeek 完成理解：{len(llm_info.get('chapters') or {})} 章",
-                      {"resource": rid})
-            llm_ok = True
+            label = analyzer_label(llm_info)
+            store.update_resource(rid, analyzer=label)
+            if label == "deepseek":
+                store.log("llm", f"DeepSeek 完成理解：{len(llm_info.get('chapters') or {})} 章",
+                          {"resource": rid})
+            else:
+                # 模型没产出任何章节理解（例如全部章节过短被跳过）：不能标成模型结果
+                store.log("warn", "模型未产出任何章节理解，按规则抽取记录", {"resource": rid})
+            llm_ok = label == "deepseek"
 
     if not llm_ok:
         # 模型不可用或调用失败：如实标成规则抽取，不冒充分析器结果
@@ -553,6 +558,16 @@ def _conflict_entry(k: dict, node: dict, move: dict, v: dict, meta: dict, src: d
             "bFrom": move.get("from") or node.get("title") or "已有",
             "bQuality": move.get("q") or 0, "bNode": node["id"],
             "why": v.get("why") or "同一件事的两种说法"}
+
+
+def analyzer_label(llm_info: dict | None) -> str:
+    """这次摄取该记成哪个分析器。
+
+    QA r2 F5：全部章节都短于 MIN_CHAPTER_CHARS 时，`analyze_full` 一个批次都没发，
+    返回的是"空成功"；旧代码只要 llm_info 是真值就写 `analyzer=deepseek`，
+    于是"模型从没被调用"也被标成模型结果。只有真的产出章节理解才算 deepseek。
+    """
+    return "deepseek" if (llm_info or {}).get("chapters") else "rules"
 
 
 def _conflict_snapshot(state: dict, home: str, limit: int = 24) -> list[tuple]:
