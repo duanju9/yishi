@@ -134,7 +134,11 @@ def days_since(day: str | None) -> int:
 
 # ---------------------------------------------------------------- state i/o
 
-def _load_seed_files() -> dict:
+DEMO_SEED_ENV = "YISHI_LOAD_DEMO_SEED"
+
+
+def _read_seed_files() -> dict:
+    """只读地合并所有 seed_*.json；不决定是否使用它们。"""
     merged = {"branches": [], "nodes": [], "links": []}
     for path in sorted(glob.glob(os.path.join(DATA, "seed_*.json"))):
         try:
@@ -145,6 +149,46 @@ def _load_seed_files() -> dict:
         for key in ("branches", "nodes", "links"):
             merged[key].extend(blob.get(key) or [])
     return merged
+
+
+def _seed_node_ids() -> set[str]:
+    """种子节点 id 集合，用来把历史库里混进来的种子节点标成 demo。"""
+    try:
+        return {str(n["id"]) for n in _read_seed_files()["nodes"] if n.get("id")}
+    except Exception:
+        return set()
+
+
+def _load_seed_files() -> dict:
+    """示例数据默认不加载。
+
+    2026-12-01 审计 P0-2：原来无条件加载 seed_*.json，41 个节点带着
+    mastery/usedCount/lastUsed 直接进树，用户第一次打开就"拥有"别人的经历。
+    现在必须显式 YISHI_LOAD_DEMO_SEED=1 才加载，且加载时抹掉个人行为记录。
+    """
+    if os.environ.get(DEMO_SEED_ENV) != "1":
+        return {"branches": [], "nodes": [], "links": []}
+    seed = _read_seed_files()
+    for n in seed["nodes"]:
+        n["usedCount"] = 0
+        n["lastUsed"] = None
+        n["demo"] = True
+    return seed
+
+
+def _mark_demo(state: dict) -> dict:
+    """给已存在的树里属于种子的节点打 demo 标记。
+
+    不删除、不改掌握度：先让它们在数据上可区分，呈现层（T05）再决定怎么显示。
+    """
+    ids = _seed_node_ids()
+    if not ids:
+        return state
+    for n in state.get("nodes") or []:
+        if str(n.get("id")) in ids:
+            n["demo"] = True
+    return state
+
 
 
 def default_profile() -> dict:
@@ -220,7 +264,7 @@ def load_state() -> dict:
         import store
         st = store.get_kv("state")
         if st and st.get("nodes"):
-            return st
+            return _mark_demo(st)
     except Exception:
         pass
     if os.path.exists(STATE_PATH):
@@ -228,7 +272,7 @@ def load_state() -> dict:
             with open(STATE_PATH, encoding="utf-8") as fh:
                 state = json.load(fh)
             if state.get("nodes"):
-                return state
+                return _mark_demo(state)
         except Exception:
             pass
     state = build_initial()
