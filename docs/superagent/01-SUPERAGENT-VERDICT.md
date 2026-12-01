@@ -73,12 +73,30 @@ Windows 的 `CreateProcess` 不按 `#!/bin/sh` 解释无扩展名文件，PATH �
 `stateDir=/home/<user>/.dsh/state/superagent`。Windows 侧只保留产品本体。
 **不建议在 Windows 上给原型写移植层。**
 
-## 五、当前环境残留（无副作用，可回滚）
+## 五、环境残留
 
-| 产物 | 位置 | 处理 |
+> 2026-12-01 21:55：按用户指示已全部清理，见第六节。此节保留为历史记录。
+
+| 产物 | 位置 | 当时的处理 |
 |---|---|---|
-| gh 2.106.0 | `~/.local/bin/gh.exe` | **保留**，C 档要用（未授权，等待 `gh auth login`） |
-| dsh CLI 0.2.1-rc.3 | `%APPDATA%\npm\` | 保留；与桌面版共存，互不影响 |
-| superagent profile | `~/.dsh/profiles/superagent` | 保留但停用（服务已 kill） |
-| 上游仓库 | `D:\dsh-superagent` | 保留，作为参考 |
-| pnpm shim | `~/.local/bin/pnpm.cmd` | 保留，C 档构建要用 |
+| gh 2.106.0 | `~/.local/bin/gh.exe` | 保留（C 档用，已授权） |
+| dsh CLI 0.2.1-rc.3 | `%APPDATA%\npm\` | 保留（现已卸载） |
+| superagent profile | `~/.dsh/profiles/superagent` | 停用（现已删除） |
+| 上游仓库 | `D:\dsh-superagent` | 保留（现已删除） |
+| pnpm shim | `~/.local/bin/pnpm.cmd` | 保留（仍在使用） |
+
+## 六、清理记录（2026-12-01 21:55）
+
+用户确认"删掉，按轨迹继续 12 小时开发"后执行：
+
+| 对象 | 动作 | 结果 |
+|---|---|---|
+| `D:\dsh-superagent`（116.3 MB） | `Remove-Item -Recurse` | 已删除 |
+| `~/.dsh/profiles/superagent`（含指向 clone 的 Junction） | 先 `rmdir` 摘 Junction，再删目录 | 已删除，未跟随 Junction 破坏其它目录 |
+| 全局 `@deepseek-ai/dsh@0.2.1-rc.3` | `npm uninstall -g` | 移除 614 个包；`dsh` 命令已不存在 |
+| `gh 2.106.0` + `pnpm.cmd` | **保留** | 两者与 SuperAgent 无关，C 档与后续开发要用 |
+
+保留的只有文档：本文件 + `00-ENV-CHECK.md`，作为**失败案例记忆**（AGENTS.md §八要求保留"失败案例与否决方案"）。
+
+退回状态：桌面版 DSH 2.0.24-next（`@deepseek-ai/dsh 0.2.2-rc.5`）是唯一运行时，profile 只剩 `desktop`。
+
