@@ -553,7 +553,8 @@ def recall(state: dict, query: str) -> dict:
                 "layer": n.get("layer") or layer_of(n.get("mastery", 0)),
                 "support": m.get("support") or len(claim_srcs) or 0,
                 "conflict": m.get("status") == "conflict",
-                "source": {"title": (ts or {}).get("title") or node_src.get("title"),
+                "source": {"title": (top_src or {}).get("title") or (ts or {}).get("title")
+                                      or node_src.get("title"),
                            "up": src_up,
                            "url": src_url,
                            "at": timestamp_url(src_url or "", src_t or 0),

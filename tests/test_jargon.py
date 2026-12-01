@@ -10,6 +10,8 @@ import re
 import sys
 import threading
 import urllib.request
+
+import pytest
 from http.server import ThreadingHTTPServer
 
 import pytest
@@ -127,7 +129,11 @@ def test_never_seen_term_is_known_false_with_no_videos():
     assert unknown, "摄影域所有词都命中了，测不出置灰态"
     for item in unknown:
         assert item["videos"] == []
-    assert any(x["known"] and x["videos"] for x in items), "应该有命中的词作为对照"
+    known = [x for x in items if x["known"] and x["videos"]]
+    if not known:
+        # 空库（干净 checkout / CI）没有摄影素材，命中态根本测不出来。
+        # 如实跳过，不假装通过（QA r2 的 F6：这条用例依赖本机库）。
+        pytest.skip("本机库没有已命中的黑话词（空库），无法验证命中对照")
     real = {r["id"] for r in store.list_resources()}
     for item in items:
         assert set(item["videos"]) <= real, f"{item['term']} 关联了不存在的资源"
