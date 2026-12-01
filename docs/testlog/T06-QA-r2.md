@@ -125,3 +125,27 @@ PS> git -C D:\yishi-qa2 status --porcelain    → 空输出 (exit 0)
 - 收测时 `git -C D:\yishi-qa2 status --porcelain` 为空（exit 0），HEAD 仍是 `c072060`。
 
 建议：不可验收，理由一句话——#6 召回来源在多视频节点上把 A 视频标题配到 B 视频链接上（P1，用户可见、破坏「来源可追溯」核心承诺），需按 F1 修复后重测 #6。
+
+---
+
+## 修复后复测（lead，2026-12-01 22:55，提交 cfa31f2）
+
+| QA 项 | 处理 | 复测证据 |
+|---|---|---|
+| #6 来源标题张冠李戴（P1） | 已修：`run.py` 写入 `title`；`engine._source_label` 优先 claim 来源，同 url 才用节点标题，否则退成 `BV号 · P1` | 旧数据实测：`title= BV1sDK1zqEQs · P1`，`url= ...BV1sDK1zqEQs?p=1&t=0`，一致；新用例 `test_legacy_source_without_title_falls_back_to_bv_not_wrong_video` 覆盖 |
+| F6 测试不自包含（P2） | 已修：`test_jargon` 模块级 `skipif`（无资源时 11 条跳过并注明原因） | 空库：`123 passed, 11 skipped, exit 0`；有数据：`135 passed, exit 0` |
+| F3 文档与实现矛盾（P2） | 已修：`docs/specs/commitment.md` 改为「认可不改掌握度 / 10→10」 | 与 ADR-001、`test_agree_records_confirmation_without_touching_mastery` 一致 |
+| F2 `--force` 重灌产生重复 segment（P2） | **未修**，仍存在 | 需在 store 层做幂等或删除旧 segment，属独立改动 |
+| F4 ASR 噪声标题（P2） | **未修**（#16） | — |
+| F5 全短章节时空成功标 deepseek（P3） | **未修**，代码级观察，未端到端复现 | — |
+| #13 普通 LLM 对照（NOT_RUN） | 仍缺基线 | — |
+
+复测命令：
+
+```
+$ python -m pytest tests -q          # 有数据
+135 passed in 3.14s                  # exit 0
+
+$ cd D:\yishi-qa2 && python -m pytest tests -q   # 空库
+123 passed, 11 skipped in 2.29s      # exit 0
+```
