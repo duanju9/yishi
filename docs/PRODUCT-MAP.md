@@ -135,7 +135,7 @@
 cd D:\yishi-h3                 # 隔离数据：2 支真实视频
 python app\server.py --port 8922
 chrome --headless=new --remote-debugging-port=9224 --window-size=1440,1000 about:blank
-node tools\_shots.mjs D:\yishi-shots
+# 之后用 Chrome CDP 逐页导航 + 点击 + 截图（本轮为一次性脚本，未入库）
 ```
 
 图表是 HTML 画的，可直接改字重出：
