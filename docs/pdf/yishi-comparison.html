@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>弈识 · 方案对比与调研合集</title>
+<style>
+  @page { size: A4; margin: 13mm 12mm 14mm; }
+  :root{
+    --ink:#171a20; --dim:#5a6372; --faint:#8b93a1; --line:#e2e6ee; --soft:#f5f7fa;
+    --jade:#0e9f8a; --indigo:#4a55c9; --amber:#c98319; --rose:#cf4356; --slate:#2b3240;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink);
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    font-size:10pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.01em}
+  p{margin:0 0 8pt}
+  .page{page-break-after:always;padding:1mm 0}
+  .page:last-child{page-break-after:auto}
+
+  /* 封面 */
+  .cover{background:#0b0e14;color:#e9edf4;height:270mm;margin:-13mm -12mm 0;padding:30mm 20mm;
+    display:flex;flex-direction:column;justify-content:space-between;page-break-after:always}
+  .cover .kicker{font-size:8pt;letter-spacing:.34em;color:#7b8798;text-transform:uppercase}
+  .cover h1{font-size:34pt;line-height:1.22;margin-top:9mm}
+  .cover h1 em{font-style:normal;color:#5fe0c4}
+  .cover .sub{font-size:11pt;color:#a8b3c4;margin-top:7mm;max-width:135mm;line-height:1.8}
+  .cover .stats{display:flex;gap:12mm;margin-top:12mm}
+  .cover .stats div{border-top:1px solid #2a3242;padding-top:3mm}
+  .cover .stats b{display:block;font-size:19pt;font-family:ui-monospace,monospace}
+  .cover .stats span{font-size:7.5pt;color:#6f7b8d}
+  .cover .foot{font-size:8pt;color:#6f7b8d;display:flex;justify-content:space-between;border-top:1px solid #232a38;padding-top:4mm}
+
+  /* 章节头 */
+  .sec-h{display:flex;align-items:baseline;gap:8pt;border-bottom:2px solid var(--ink);padding-bottom:3mm;margin-bottom:6mm}
+  .sec-h .n{font-family:ui-monospace,monospace;font-size:9pt;color:var(--jade);letter-spacing:.1em}
+  .sec-h h2{font-size:17pt}
+  .sec-h .tag{margin-left:auto;font-size:7.5pt;color:var(--faint);letter-spacing:.12em}
+
+  .lede{font-size:10.5pt;color:var(--dim);border-left:2.5pt solid var(--jade);padding-left:5mm;margin-bottom:6mm}
+  h3{font-size:11.5pt;margin:5.5mm 0 2.5mm}
+  h4{font-size:10pt;margin:5mm 0 2mm;color:var(--slate)}
+
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:8.4pt;margin:2.5mm 0 4mm;page-break-inside:avoid}
+  th{text-align:left;background:var(--soft);border-bottom:1.2pt solid var(--ink);padding:1.9mm 2mm;font-weight:600;font-size:8pt}
+  td{border-bottom:.6pt solid var(--line);padding:1.7mm 2mm;vertical-align:top;color:var(--dim)}
+  td b,td strong{color:var(--ink)}
+  tr.total td{background:#f0f7f5;font-weight:600;color:var(--ink)}
+  .num{font-family:ui-monospace,monospace;text-align:right;white-space:nowrap}
+
+  /* 能力矩阵 */
+  .matrix{font-size:8.4pt}
+  .matrix td{text-align:center;padding:1.55mm 1mm}
+  .matrix td:first-child{text-align:left;font-weight:600;color:var(--ink)}
+  .y{color:var(--jade);font-weight:700}
+  .n{color:#c3c9d4}
+  .p{color:var(--amber);font-weight:600}
+  .matrix tr.me td{background:#eefaf7}
+  .matrix tr.me td:first-child{color:var(--jade)}
+
+  /* 图：横条 */
+  .bars{margin:4mm 0 5mm}
+  .bar-row{display:grid;grid-template-columns:38mm 1fr 26mm;align-items:center;gap:3mm;margin-bottom:2.5mm;font-size:8.8pt}
+  .bar-row .lbl{color:var(--dim)}
+  .bar-track{background:var(--soft);height:7mm;border-radius:1.5mm;position:relative;overflow:hidden}
+  .bar-fill{height:100%;border-radius:1.5mm;background:var(--slate)}
+  .bar-fill.good{background:var(--jade)}
+  .bar-fill.warn{background:var(--amber)}
+  .bar-fill.bad{background:var(--rose)}
+  .bar-row .val{font-family:ui-monospace,monospace;text-align:right;color:var(--ink)}
+
+  /* 卡片 */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:3mm 0 4mm}
+  .card{border:.8pt solid var(--line);border-radius:2.5mm;padding:4mm 4.5mm;background:#fff}
+  .card .k{font-size:7.5pt;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;margin-bottom:2mm}
+  .card b{font-size:10.5pt}
+  .card p{font-size:8.8pt;color:var(--dim);margin:1.5mm 0 0}
+  .card.hi{border-color:#bfe8df;background:#f4fcfa}
+  .card.warnc{border-color:#f0dcbb;background:#fdfaf3}
+
+  .kv{display:grid;grid-template-columns:34mm 1fr;gap:2mm 4mm;font-size:9pt;margin:3mm 0}
+  .kv dt{color:var(--faint)}
+  .kv dd{margin:0;color:var(--dim)}
+
+  .quote{border-left:2.5pt solid var(--indigo);background:#f6f7ff;padding:3.5mm 5mm;font-size:9.2pt;color:#3a4270;margin:4mm 0}
+  .note{font-size:8pt;color:var(--faint);margin-top:2mm}
+  .footline{margin-top:6mm;padding-top:3mm;border-top:.6pt solid var(--line);font-size:7.5pt;color:var(--faint);
+    display:flex;justify-content:space-between}
+  ul.tight{margin:2mm 0 4mm;padding-left:5mm}
+  ul.tight li{font-size:9pt;color:var(--dim);margin-bottom:1.5mm}
+  ul.tight li b{color:var(--ink)}
+  .tagline{display:inline-block;font-size:7.5pt;padding:.8mm 2.4mm;border-radius:20px;border:.7pt solid var(--line);color:var(--dim);margin:0 1.5mm 1.5mm 0}
+  .tagline.j{border-color:#bfe8df;color:var(--jade);background:#f4fcfa}
+</style>
+</head>
+<body>
+
+<!-- 封面 -->
+<section class="cover">
+  <div>
+    <div class="kicker">YISHI · RESEARCH DIGEST · 2026-12-01</div>
+    <h1>把视频拆成<em>能用的知识</em><br>方案对比与调研合集</h1>
+    <p class="sub">
+      这份材料汇总了四组对比：产品定位（Obsidian 生态 vs 弈识）、
+      视频理解的七种路线、理解层的一次调用改造、以及 12 个 AI 记忆系统的横向调研。
+      所有数字来自本机实测或论文/官方文档，未复现的已标注。
+    </p>
+  </div>
+  <div>
+    <div class="stats">
+      <div><b>12</b><span>记忆系统调研</span></div>
+      <div><b>7</b><span>视频理解方案</span></div>
+      <div><b>3.6×</b><span>理解层省下的 token</span></div>
+      <div><b>87%</b><span>抽帧省下的图</span></div>
+    </div>
+    <div class="foot">
+      <span>弈识 YISHI · 本地优先的中文知识工作台</span>
+      <span>github.com/duanju9/yishi</span>
+    </div>
+  </div>
+</section>
+
+<!-- 目录 -->
+<section class="page">
+  <div class="sec-h"><span class="n">00</span><h2>这份材料里有什么</h2><span class="tag">CONTENTS</span></div>
+  <table>
+    <tr><td style="width:14mm" class="num"><b>01</b></td><td><b>产品定位对比</b></td><td>Obsidian + Codex 那一整类方案，和我们的差别在哪</td></tr>
+    <tr><td class="num"><b>02</b></td><td><b>视频理解的七种路线</b></td><td>均匀抽帧 / 场景切换 / 音频分段 / 屏幕捕获 / 融合 / 长上下文 / OCR</td></tr>
+    <tr><td class="num"><b>03</b></td><td><b>理解层：三次调用改成一次</b></td><td>成本 3.6 倍下降，以及防编造的引文闸门</td></tr>
+    <tr><td class="num"><b>04</b></td><td><b>12 个 AI 记忆系统</b></td><td>能力矩阵、三个可复用机制、我们与它们的根本差异</td></tr>
+    <tr><td class="num"><b>05</b></td><td><b>检索与数据结构</b></td><td>FTS5 实测：单查询 145ms → 0.39ms，零新依赖</td></tr>
+    <tr><td class="num"><b>06</b></td><td><b>结论</b></td><td>三份材料不约而同的三条共识</td></tr>
+  </table>
+
+  <h3>读法建议</h3>
+  <p style="font-size:9.2pt;color:var(--dim)">
+    如果只有五分钟：看 <b>第 4 章的能力矩阵</b>与<b>第 6 章的三条共识</b>。
+    矩阵里每一行代表一种主流做法，"秒级出处"那一列全空——那是我们唯一没有人做的能力。
+  </p>
+
+  <div class="grid2" style="margin-top:8mm">
+    <div class="card hi">
+      <div class="k">一句话结论</div>
+      <b>我们的差异不在功能，在粒度和出处。</b>
+      <p>所有人都在做"记忆"，但没有人把"这一秒说的那句话"当成一等公民。</p>
+    </div>
+    <div class="card warnc">
+      <div class="k">最该先做</div>
+      <b>claim 主表 + FTS5</b>
+      <p>它是后面所有建议的地基，且能用"145ms → 0.39ms"直接验收。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 01 产品定位 -->
+<section class="page">
+  <div class="sec-h"><span class="n">01</span><h2>产品定位对比</h2><span class="tag">POSITIONING</span></div>
+  <p class="lede">
+    "Obsidian + Codex" 不是一套用法，是一整类方案。它的共同点是：<b>把你想清楚的东西存成文件</b>。
+    弈识做的是另一头：<b>把别人讲的视频拆成你能用的断言</b>。
+  </p>
+
+  <h3>生态里已经有什么</h3>
+  <table>
+    <tr><th>项目</th><th class="num">星</th><th>它解决什么</th></tr>
+    <tr><td>obsidianmd/obsidian-skills</td><td class="num">55k</td><td>官方 agent skills：obsidian-cli / bases / defuddle 抓网页 / headless</td></tr>
+    <tr><td>YishenTu/claudian</td><td class="num">16k</td><td>把 Claude Code / Codex 嵌进 Obsidian 侧边栏</td></tr>
+    <tr><td>logancyang/obsidian-copilot</td><td class="num">8k</td><td>在库里直接跑 agent</td></tr>
+    <tr><td>obsidian-second-brain</td><td class="num">5.5k</td><td>给 8 个 agent 提供持久记忆</td></tr>
+    <tr><td>Ar9av/obsidian-wiki</td><td class="num">3.8k</td><td>Karpathy LLM Wiki 模式的 skill 框架</td></tr>
+  </table>
+  <p class="note">对 obsidian-wiki 的 README 做关键词统计：video 1 · youtube 0 · bilibili 0 · timestamp 0 · conflict 0 · mastery 0。文本与会话做得成熟，视频这条线是空的。</p>
+
+  <h3>十维对照</h3>
+  <table>
+    <tr><th style="width:26mm">维度</th><th>Obsidian 生态</th><th>弈识</th></tr>
+    <tr><td><b>知识来源</b></td><td>人写：思考、摘录、会议</td><td>机器读：视频、字幕、画面</td></tr>
+    <tr><td><b>最小单位</b></td><td>文件 / 段落，粒度由人定</td><td><b>claim</b>：一句可独立使用的断言</td></tr>
+    <tr><td><b>溯源精度</b></td><td>笔记 / 链接</td><td><b>秒</b>：点开就是那句话</td></tr>
+    <tr><td><b>去重</b></td><td>靠自律，Bases 能查不能并</td><td>自动归并，同一件事只加来源</td></tr>
+    <tr><td><b>矛盾</b></td><td>无机制，可安静共存多年</td><td>显式判定，两条都留</td></tr>
+    <tr><td><b>掌握度</b></td><td>无</td><td>五档 + 分层沉淀</td></tr>
+    <tr><td><b>输入成本</b></td><td>高：每条都要人写</td><td>低：贴链接 30–60 秒</td></tr>
+    <tr><td><b>数据主权</b></td><td><b>最强</b>：纯 Markdown</td><td>弱：SQLite，导出尚未做</td></tr>
+    <tr><td><b>生态</b></td><td>几千插件</td><td>自建，一个项目</td></tr>
+  </table>
+
+  <div class="quote">
+    判断：这是<b>同一张桌子上的两个工位</b>，不是替代关系。
+    我们要做的是把 claim 导出成 Markdown，接进那个生态；而不是再造一个笔记库。
+  </div>
+  <p class="note">这一条已经变成路线图里的 F1：导出 Markdown 是 v0.6 的第一件事——因为不导出，用户就不敢投入。</p>
+</section>
+
+<!-- 02 视频理解七种路线 -->
+<section class="page">
+  <div class="sec-h"><span class="n">02</span><h2>视频理解的七种路线</h2><span class="tag">VIDEO PIPELINE</span></div>
+  <p class="lede">它们解决的不是同一个问题。写实现之前，先把七条路线摆在一起比过。</p>
+
+  <table>
+    <tr><th style="width:8mm">#</th><th style="width:32mm">方案</th><th>怎么做</th><th style="width:26mm">token 成本</th><th style="width:34mm">准不准</th><th style="width:26mm">适合谁</th></tr>
+    <tr><td class="num">A</td><td><b>均匀抽帧</b></td><td>每 N 秒抓一张</td><td>极高（1 小时≈1800 张）</td><td>差：全是重复画面</td><td>快速预览</td></tr>
+    <tr><td class="num">B</td><td><b>场景切换抽帧</b></td><td>scdet 找突变，只取切点</td><td>中</td><td>中：只认"画面变了"</td><td>通用</td></tr>
+    <tr><td class="num">C</td><td><b>音频驱动分段</b></td><td>VAD / 停顿 / 话题漂移</td><td>零（只看字幕）</td><td>对"讲"有效，对"演示"无效</td><td>口播、课程</td></tr>
+    <tr><td class="num">D</td><td><b>屏幕捕获实时</b></td><td>录屏 + OCR + 环回音频</td><td>持续中</td><td>高（所见即所得）</td><td>陪看，<b>不归档</b></td></tr>
+    <tr><td class="num">E</td><td><b>视觉 × 听觉融合</b></td><td>C 分段 + B 切点对齐 + 主题兜底</td><td>低</td><td><b>高</b></td><td><b>我们</b></td></tr>
+    <tr><td class="num">F</td><td><b>多模态直吞视频</b></td><td>整段交给长上下文模型</td><td>爆炸</td><td>黑盒、不可复现</td><td>演示</td></tr>
+    <tr><td class="num">G</td><td><b>关键帧 OCR</b></td><td>挑出的帧做 OCR，文字进模型</td><td>极低</td><td>补上"听不到但看得到"</td><td>板书、参数表</td></tr>
+  </table>
+
+  <h3>实测：391 秒视频，零 token 量测全片</h3>
+  <div class="bars">
+    <div class="bar-row">
+      <span class="lbl">均匀抽帧（传统）</span>
+      <div class="bar-track"><div class="bar-fill bad" style="width:100%"></div></div>
+      <span class="val">195 张</span>
+    </div>
+    <div class="bar-row">
+      <span class="lbl">预分析后挑帧</span>
+      <div class="bar-track"><div class="bar-fill good" style="width:12.3%"></div></div>
+      <span class="val">24 张 · 省 87%</span>
+    </div>
+  </div>
+  <div class="kv">
+    <dt>量测方式</dt><dd>一条 ffmpeg：scdet（切点）+ freezedetect + tblend/signalstats（帧间差异）+ metadata</dd>
+    <dt>耗时</dt><dd>11739 帧 / 12.1 秒 / 不产生任何模型调用</dd>
+    <dt>切点</dt><dd>原始 400+ → 只保留分数前 1/7 且间隔 ≥1.5 秒的，得 96 个</dd>
+    <dt>打分</dt><dd>切点分 ×0.5 + 运动分 ×0.5，均按本片 p95 归一化，避免慢节奏视频全线失灵</dd>
+  </div>
+
+  <h3>已经补上的两件事</h3>
+  <div class="grid2">
+    <div class="card">
+      <div class="k">分镜图</div>
+      <b>一格一个镜头，格宽 = 镜头时长</b>
+      <p>长镜头占满整格，0.3 秒快闪只有 1/6 宽——不读字也能看出节奏。实测第 6 章 7 个镜头：1.0 / 3.4 / 11.4 / 2.8 / 2.5 / 4.1 / 16.1 秒。</p>
+    </div>
+    <div class="card">
+      <div class="k">演示段成章</div>
+      <b>没人说话但画面在动 ≥5 秒 → 独立成章</b>
+      <p>判定：运动均值 &gt; max(0.8, p95×0.25)。实测 391 秒视频插入 1 段（212.7–220.0，7.3 秒），并把重叠的父章裁成两段。</p>
+    </div>
+  </div>
+
+  <p class="note">
+    明确不做：F（多模态直吞）——成本不可控、结果不可复现，而且给不回"哪一秒说的"。
+    D（屏幕捕获）只借它的三通道设计，不借它的形态——它不归档。
+  </p>
+</section>
+
+<!-- 03 理解层 -->
+<section class="page">
+  <div class="sec-h"><span class="n">03</span><h2>理解层：三次调用改成一次</h2><span class="tag">UNDERSTANDING</span></div>
+  <p class="lede">
+    原来三个识别意图各调一次模型：抽 claim、抽内核、抽主干。
+    贵、慢，而且三次看到的上下文不同，claim 与内核可能对不上。
+  </p>
+
+  <table>
+    <tr><th style="width:44mm">方案</th><th class="num" style="width:18mm">相对成本</th><th>一致性</th><th style="width:34mm">失败影响</th></tr>
+    <tr><td>A. 三次独立调用（原状）</td><td class="num">3.0×</td><td>差：上下文不同</td><td>局部可回退</td></tr>
+    <tr class="total"><td>B. 一次多任务调用</td><td class="num">1.2×</td><td>好：同源派生</td><td>整体重试</td></tr>
+    <tr><td>C. 规则预筛 + 只调难点</td><td class="num">0.6×</td><td>中</td><td>规则漏判</td></tr>
+  </table>
+
+  <h3>成本：每 100 章</h3>
+  <div class="bars">
+    <div class="bar-row">
+      <span class="lbl">三次调用（原来）</span>
+      <div class="bar-track"><div class="bar-fill bad" style="width:100%"></div></div>
+      <span class="val">≈330k token</span>
+    </div>
+    <div class="bar-row">
+      <span class="lbl">一次调用 + 预筛</span>
+      <div class="bar-track"><div class="bar-fill good" style="width:27.9%"></div></div>
+      <span class="val">≈92k token</span>
+    </div>
+  </div>
+  <p class="note">约 3.6 倍下降。预筛规则：章节字幕 &lt;40 字不送；纯寒暄（新颖度 &lt;0.15）不送；与前章相似度 &gt;0.85 复用上一章结果。教育类视频里这类章节约占 15–25%。</p>
+
+  <h3>三个识别意图的判定标准</h3>
+  <table>
+    <tr><th style="width:22mm">意图</th><th>一句话</th><th>反例（不算）</th></tr>
+    <tr><td><b>内核</b></td><td>把"他做了什么动作"抽象成"机制"，换领域仍成立</td><td>「光圈开到 f/2.8」是动作；内核是「用景深控制主体与背景的分离度」</td></tr>
+    <tr><td><b>主干</b></td><td>拿掉它这套知识就散架的承重能力，2–4 根</td><td>「五个黑话」是目录，不是主干</td></tr>
+    <tr><td><b>通用 / 特化</b></td><td>是否依赖具体场景参数</td><td>「湖边逆光 f/8」是特化；「逆光要加曝光补偿」是通用</td></tr>
+  </table>
+
+  <h3>防编造：引文必须逐字出现</h3>
+  <div class="quote">
+    模型返回的每条 claim 必须带 <code>quote</code>，且这段引文要在字幕里<b>逐字出现</b>；
+    找不到就整条丢弃。<br>
+    实测（BV1QBRXBzEh1）：模型交了 5 条，<b>丢弃 2 条</b>——那两条的引文在字幕里不存在。
+  </div>
+
+  <div class="grid2">
+    <div class="card hi">
+      <div class="k">实测结果</div>
+      <b>56 秒入库 · 2 章 · 3 条 claim</b>
+      <p>事件记录：送 2 章，跳过 0 章，得 3 条 claim，丢弃 2 条编造。节点同时带上体系「生态缸低干预养护」与主干。</p>
+    </div>
+    <div class="card">
+      <div class="k">刻意设的上限</div>
+      <b>内核非空率目标 40–60%，不是 100%</b>
+      <p>如果九成 claim 都抽出"内核"，说明模型在把动作包装成机制——那就是黑话。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 记忆系统 -->
+<section class="page">
+  <div class="sec-h"><span class="n">04</span><h2>12 个 AI 记忆系统</h2><span class="tag">MEMORY SYSTEMS</span></div>
+  <p class="lede">
+    调研口径：MemGPT/Letta、Mem0、Zep+Graphiti、A-MEM、Generative Agents、Voyager、HippoRAG、LongMem，
+    另补 MemoryBank、MemOS、MIRIX、LangMem。每个都按七问逐条回答，不确定的标「未确认」。
+  </p>
+
+  <h3>能力矩阵</h3>
+  <table class="matrix">
+    <tr>
+      <th style="width:38mm">系统</th><th>记忆分层</th><th>写入闸门</th><th>失效不删</th><th>主动遗忘</th><th>秒级出处</th>
+    </tr>
+    <tr><td>MemGPT / Letta</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>Mem0</td><td class="p">部分</td><td class="y">✓ ADD/UPDATE/DELETE/NOOP</td><td class="n">—（物理删）</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>Zep + Graphiti</td><td class="y">✓ 双时态</td><td class="n">—</td><td class="y">✓ invalidate</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>A-MEM</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>Generative Agents</td><td class="y">✓ stream+reflection</td><td class="n">—（importance 非闸门）</td><td class="n">—</td><td class="p">部分（衰减）</td><td class="n">—</td></tr>
+    <tr><td>Voyager</td><td class="n">—</td><td class="y">✓ 自验证</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>HippoRAG</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>LongMem</td><td class="n">—（KV 缓存）</td><td class="n">—</td><td class="n">—</td><td class="p">FIFO</td><td class="n">—</td></tr>
+    <tr><td>MemoryBank</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td><td class="y">✓ 遗忘曲线</td><td class="n">—</td></tr>
+    <tr><td>MemOS</td><td class="y">✓ 三基底</td><td class="y">✓ 调度</td><td class="y">✓ 版本链</td><td class="y">✓ TTL</td><td class="n">—</td></tr>
+    <tr><td>MIRIX</td><td class="y">✓ 六层</td><td class="y">✓ 路由</td><td class="y">✓ Auto-Dream</td><td class="p">部分</td><td class="n">—</td></tr>
+    <tr><td>LangMem</td><td class="y">✓</td><td class="y">✓ consolidate</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr class="me"><td>弈识（我们）</td><td class="y">✓ claim / topic</td><td class="y">✓ 引文校验</td><td class="p">计划中</td><td class="y">✓ 两类间隔</td><td class="y">✓ 秒</td></tr>
+  </table>
+  <p class="note">最后一列全空——包括 Mem0 与 Zep 在内，出处最多到 source / episode 级。"每条 claim 点回那一秒"在 12 个系统里没有对应实现。</p>
+
+  <h3>三个可复用的机制</h3>
+  <table>
+    <tr><th style="width:30mm">机制</th><th style="width:34mm">来自</th><th>怎么接进我们</th><th style="width:16mm" class="num">人日</th></tr>
+    <tr><td><b>失效不删除</b></td><td>Zep 双时态</td><td>claim 加 valid_from / valid_to / superseded_by，旧说法标失效但保留，仍可点回原文</td><td class="num">2.0</td></tr>
+    <tr><td><b>写入操作化</b></td><td>Mem0 四操作</td><td>judge_pairs 从「同/补/冲突/无关」扩成「同/补/冲突/替换/无需/无关」</td><td class="num">1.5</td></tr>
+    <tr><td><b>多信号排序</b></td><td>Generative Agents</td><td>检索加 recency / support / mastery 三个加法项，权重可置零复现旧行为</td><td class="num">1.0</td></tr>
+  </table>
+
+  <div class="quote">
+    <b>三个系统独立得出的同一结论</b>：claim 做一等实体、失效不删除、排序要接多信号。
+    这比任何一份单独报告都可信。
+  </div>
+
+  <p class="note">未能确认：Mem0 / Zep / MemOS 的单条写入 token 成本；Letta 当前 MemFS 的检索实现；A-MEM evolution 的精确调用次数；MIRIX Auto-Dream 的触发条件。</p>
+</section>
+
+<!-- 05 检索与数据结构 -->
+<section class="page">
+  <div class="sec-h"><span class="n">05</span><h2>检索与数据结构</h2><span class="tag">DATA STRUCTURES</span></div>
+  <p class="lede">
+    前提：1 万条 claim、纯 SQLite、不引入向量库与图数据库。结论不是"用什么库"，是"别用什么库"。
+  </p>
+
+  <h3>实测：单次查询延迟</h3>
+  <div class="bars">
+    <div class="bar-row">
+      <span class="lbl">现在的 engine.Index</span>
+      <div class="bar-track"><div class="bar-fill bad" style="width:100%"></div></div>
+      <span class="val">145 ms</span>
+    </div>
+    <div class="bar-row">
+      <span class="lbl">FTS5 BM25（bigram 预切）</span>
+      <div class="bar-track"><div class="bar-fill good" style="width:0.7%;min-width:3mm"></div></div>
+      <span class="val">0.39 ms</span>
+    </div>
+    <div class="bar-row">
+      <span class="lbl">递归 CTE 图遍历 2 跳</span>
+      <div class="bar-track"><div class="bar-fill good" style="width:0.4%;min-width:3mm"></div></div>
+      <span class="val">0.05 ms</span>
+    </div>
+    <div class="bar-row">
+      <span class="lbl">向量暴力扫（10k×1024）</span>
+      <div class="bar-track"><div class="bar-fill warn" style="width:2.8%"></div></div>
+      <span class="val">4 ms / 41MB</span>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>方案（1 万 claim）</th><th class="num">建索引</th><th class="num">单查询</th><th class="num">存储</th><th>依赖</th></tr>
+    <tr><td>现在的 engine.Index</td><td class="num">190 ms</td><td class="num">145 ms</td><td class="num">随 JSON 膨胀</td><td>纯标准库</td></tr>
+    <tr class="total"><td>FTS5 BM25（bigram 预切）</td><td class="num">386 ms</td><td class="num">0.39 ms</td><td class="num">3.6 MB</td><td>标准库 sqlite3</td></tr>
+    <tr><td>向量暴力扫</td><td class="num">—</td><td class="num">4 ms</td><td class="num">41 MB</td><td>需中文 embedding 模型</td></tr>
+    <tr><td>递归 CTE 2 跳</td><td class="num">—</td><td class="num">0.05 ms</td><td class="num">随边数</td><td>标准库 sqlite3</td></tr>
+  </table>
+  <p class="note">
+    真正的成本被低估了：现在 <code>recall()</code> 每次请求都重建索引，所以那 190ms 不是一次性开销，是<b>每次查询的真实成本</b>。
+  </p>
+
+  <h3>两个"不必要"</h3>
+  <div class="grid2">
+    <div class="card">
+      <div class="k">向量库</div>
+      <b>不必上</b>
+      <p>10k×1024 暴力扫只要 4ms、41MB。真正缺的是中文 embedding 模型（体积/离线/许可），不是数据库。真到那天，SQLite BLOB + numpy 就够。</p>
+    </div>
+    <div class="card">
+      <div class="k">图数据库</div>
+      <b>不必上</b>
+      <p>1 万条 claim 的图很小，递归 CTE 2 跳 0.05ms。图只做"扩展"（补前置、展示冲突），不做"召回"。</p>
+    </div>
+  </div>
+
+  <h3>该怎么做</h3>
+  <ul class="tight">
+    <li><b>claim 主表</b>：复用现有 <code>knowledge</code> 表，不要建第三张 claims 表——否则 moves / knowledge / claims 三套真相。</li>
+    <li><b>FTS5 独立表</b>：中文先切字符 bigram 再入 FTS，查询侧用同一个函数，避免两套切法漂移。</li>
+    <li><b>去重阈值 0.62 → 0.82</b>，另加"同槽位同取值"硬闸，防止把补充误判成重复。</li>
+    <li><b>冲突走级联</b>：槽位规则（属性/数值/极性/型号）先判，灰区再交模型两票，绝不自动删旧 claim。</li>
+    <li><b>时效用双时间字段</b>：valid_from / valid_to + last_verified_at。</li>
+    <li><b>FSRS 暂缓</b>：官方 benchmark 里默认参数与优化参数 log loss 只差约 0.016；冷启动阶段真正的瓶颈是复习提示质量与到期入口。</li>
+  </ul>
+
+  <div class="quote">
+    <b>建议先做</b>：claim 主表 + FTS5（约 2.5 人日）。它是本章其余建议的地基，
+    且能用「145ms → 0.39ms」直接验收。按 AGENTS.md 第一条，动数据模型前先写 <code>docs/specs/claim-store.md</code>。
+  </div>
+</section>
+
+<!-- 06 结论 -->
+<section class="page">
+  <div class="sec-h"><span class="n">06</span><h2>结论</h2><span class="tag">VERDICT</span></div>
+
+  <h3>三条共识</h3>
+  <table>
+    <tr><th style="width:34mm">共识</th><th>来自学术调研</th><th>来自数据结构调研</th></tr>
+    <tr><td><b>claim 做一等实体</b></td><td>补生命周期列，别再塞在节点 JSON 里</td><td>建 claim_sources + claim_fts，moves 退化为视图</td></tr>
+    <tr><td><b>失效不删除</b></td><td>Zep 的 invalidate 而非 delete</td><td>双时间字段 + superseded_by</td></tr>
+    <tr><td><b>排序接多信号</b></td><td>recency × importance × relevance</td><td>FTS top50 → 业务重排（本体/枝级/质量）</td></tr>
+  </table>
+
+  <h3>我们的独特位置</h3>
+  <p style="font-size:10pt;color:var(--dim)">
+    12 个系统里，没有一个把"视频秒级出处"当成记忆的一等字段。出处最多到 source / episode 级。
+    这意味着：<b>我们做的不是记忆系统的又一个实现，而是把"记忆"钉回到它被说出来的那一刻。</b>
+  </p>
+  <p style="margin-top:4mm">
+    <span class="tagline j">秒级出处</span>
+    <span class="tagline j">claim 级归并</span>
+    <span class="tagline j">冲突两条都留</span>
+    <span class="tagline">本地优先</span>
+    <span class="tagline">零向量库</span>
+    <span class="tagline">可导出（待做）</span>
+  </p>
+
+  <h3>下一步（按依赖排序）</h3>
+  <table>
+    <tr><th style="width:12mm">#</th><th>动作</th><th style="width:20mm" class="num">人日</th><th style="width:40mm">验收</th></tr>
+    <tr><td class="num">1</td><td><b>写 claim-store spec</b> 并过闸门</td><td class="num">0.5</td><td><code>gate.py spec claim-store</code> 通过</td></tr>
+    <tr><td class="num">2</td><td><b>claim 主表 + FTS5</b></td><td class="num">2.5</td><td>单查询 145ms → &lt;1ms</td></tr>
+    <tr><td class="num">3</td><td><b>生命周期字段</b>（失效不删）</td><td class="num">2.0</td><td>旧说法失效后仍可 <code>as_of</code> 查回</td></tr>
+    <tr><td class="num">4</td><td><b>judge_pairs 扩 supersede/noop</b></td><td class="num">1.5</td><td>替换与补充能被区分</td></tr>
+    <tr><td class="num">5</td><td><b>检索接三信号</b></td><td class="num">1.0</td><td>权重置零 = 旧行为逐条一致</td></tr>
+    <tr><td class="num">6</td><td><b>导出 Markdown</b></td><td class="num">1.5</td><td>连续导出两次 <code>git diff</code> 为空</td></tr>
+  </table>
+
+  <div class="grid2" style="margin-top:6mm">
+    <div class="card">
+      <div class="k">当前状态</div>
+      <b>单平台闭环已通</b>
+      <p>B 站入库 → 切章 → 抽 claim（引文校验）→ 归并 → 判冲突 → 检索 → 复习。测试 66 条、spec 7 份、门禁三道。</p>
+    </div>
+    <div class="card warnc">
+      <div class="k">当前短板</div>
+      <b>数据拿不走</b>
+      <p>全在 SQLite，导出未做。这是用户不敢投入的第一原因，也是 F1 排在最前的理由。</p>
+    </div>
+  </div>
+
+  <div class="footline">
+    <span>材料来源：docs/research/A-memory-systems.md（51KB）、C-data-structures.md（35KB）、VIDEO_PIPELINE.md、UNDERSTANDING.md、app/web/compare.html</span>
+    <span>弈识 YISHI · 2026-12-01</span>
+  </div>
+</section>
+
+
+<script>
+/* 预览用：访问 #p<N> 只显示第 N 块（0=封面）。不加 hash 时不影响 PDF 输出。 */
+(function () {
+  var h = location.hash.replace('#', '');
+  if (!/^p\d+$/.test(h)) return;
+  var n = parseInt(h.slice(1), 10);
+  var blocks = document.querySelectorAll('.cover, .page');
+  blocks.forEach(function (el, i) { if (i !== n) el.style.display = 'none'; });
+})();
+</script>
+</body>
+</html>
