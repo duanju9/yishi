@@ -115,6 +115,12 @@
           </select>
           <button class="btn primary" id="btn-res-ingest">拆解</button>
         </div>
+        <div class="res-drop" id="res-drop">
+          <input type="file" id="res-file" accept="video/*" hidden />
+          <span>也可以把本机视频拖到这里，或</span>
+          <button class="btn small" id="btn-res-pick" type="button">选择文件</button>
+          <em id="res-drop-hint">mp4/mkv/mov/webm · 单个文件 · 默认处理前 30 分钟</em>
+        </div>
         <div class="ingest-steps small" id="res-steps">
           <div><b>01</b><span>只读公开信息：标题、UP、时长、公开字幕。不碰你的登录状态。</span></div>
           <div><b>02</b><span>没有字幕就用本地 SenseVoice 识别，时间戳来自语音分段，不是估算。</span></div>

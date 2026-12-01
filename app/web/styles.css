@@ -719,3 +719,13 @@ body.notrans, body.notrans *{transition:none!important;animation:none!important}
 .chap-sb{margin:10px 0 14px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#0a0c11}
 .chap-sb img{display:block;width:100%;height:auto}
 .chap-sb figcaption{font-size:9.5px;color:var(--faint);padding:6px 10px;border-top:1px solid var(--line);letter-spacing:.04em}
+
+/* 本机视频拖拽区 */
+.res-drop{display:flex;align-items:center;gap:10px;margin-top:10px;padding:11px 14px;border:1px dashed #2c3640;border-radius:10px;color:var(--dim);font-size:13px}
+.res-drop.over{border-color:var(--acc);background:rgba(111,227,196,.06);color:var(--ink)}
+.res-drop em{font-style:normal;color:var(--dim);font-size:12px;margin-left:auto}
+
+
+/* 长列表性能：屏幕外的卡片先不渲染（含封面图） */
+.res-card{content-visibility:auto;contain-intrinsic-size:240px}
+

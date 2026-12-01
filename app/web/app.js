@@ -9,13 +9,35 @@
   let layerFilter = 'all';
   let current = 'tree';
 
+  // 前端出错别静默：至少弹一条 toast，用户在页面里就能看到是哪一步坏了。
+  // 限次，避免一个连环错误把页面刷成 toast 墙。
+  let errShown = 0;
+  const errOnce = (msg) => {
+    if (errShown >= 3) return;
+    errShown += 1;
+    try { toast(msg, true); } catch (_) { /* toast 还没就绪 */ }
+  };
+  addEventListener('error', (e) => errOnce('脚本错误：' + ((e && e.message) || '未知')));
+  addEventListener('unhandledrejection', (e) =>
+    errOnce('请求失败：' + ((e.reason && e.reason.message) || e.reason || '未知')));
+
+  const etagCache = new Map();
   async function api(path, body) {
-    const opt = body === undefined ? {} : {
+    const isGet = body === undefined;
+    const opt = isGet ? { headers: {} } : {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     };
+    const hit = isGet ? etagCache.get(path) : null;
+    if (hit && hit.etag) opt.headers['If-None-Match'] = hit.etag;
     const r = await fetch(path, opt);
+    if (r.status === 304 && hit) return hit.data;   // 没变就不重传、不重绘
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
+    const data = await r.json();
+    if (isGet) {
+      const etag = r.headers.get('ETag');
+      if (etag) etagCache.set(path, { etag, data });
+    }
+    return data;
   }
 
   function toast(msg, err) {
@@ -279,6 +301,26 @@
         </div>
         <div class="dw-sec-h">视频里原话</div>
         ${d.knowledge.slice(0, 4).map((k) => `<div class="dw-quote"><button class="kn-t" data-rid="${esc(rid)}" data-t="${k.t}">${fmtTime(k.t)}</button>${esc(k.statement)}</div>`).join('')}`;
+
+      // 同一知识点的不同说法：把 claim_variants 挂到抽屉里（数据来自 /api/variants）
+      const kids = new Set((d.knowledge || []).map((k) => k.id));
+      if (kids.size) {
+        api('/api/variants').then((v) => {
+          const host2 = $('#drawer').querySelector('.dw-detail-slot');
+          if (!host2) return;
+          const pairs = (v.items || []).filter((p) => kids.has(p.a.id) || kids.has(p.b.id)).slice(0, 4);
+          if (!pairs.length) return;
+          host2.insertAdjacentHTML('beforeend',
+            `<div class="dw-sec-h">同一知识点的不同说法</div>` +
+            pairs.map((p) => {
+              const mine = kids.has(p.a.id) ? p.a : p.b;
+              const other = mine === p.a ? p.b : p.a;
+              const tag = p.kind === 'same' ? '同一说法' : '近似说法';
+              return `<div class="gap-item"><b>${esc(other.statement)}</b>
+                <span>${tag} · ${p.score} · ${esc(other.title || '')}</span></div>`;
+            }).join(''));
+        }).catch(() => {});
+      }
       host.querySelectorAll('[data-rid]').forEach((el) =>
         el.addEventListener('click', () => { location.hash = '#/read/' + el.dataset.rid; setTimeout(() => seekInReader(+el.dataset.t), 400); }));
     }).catch(() => {});
@@ -410,48 +452,18 @@
     const url = $('#ingest-url').value.trim();
     if (!url) return toast('先贴一个链接', true);
     const out = $('#ingest-out');
-    out.innerHTML = `<div class="draft"><div class="draft-top"><div class="sk" style="width:118px;height:70px"></div>
-      <div style="flex:1"><div class="sk" style="height:12px;width:80%;margin-bottom:8px"></div><div class="sk" style="height:10px;width:50%"></div></div></div>
-      <div class="draft-body"><div class="note">正在拉取视频信息、抽要点、找它在树上的位置…</div></div></div>`;
-    let r;
-    try { r = await api('/api/ingest', { url }); }
-    catch (e) { out.innerHTML = ''; return toast('解析失败：' + e.message, true); }
-    if (!r.ok) {
-      out.innerHTML = `<div class="note warn">${esc(r.error || '解析失败')}</div>`;
+    out.innerHTML = `<div class="note">正在排队…</div>`;
+    let d;
+    try { d = await api('/api/resources', { url }); }
+    catch (e) { out.innerHTML = ''; return toast('发起失败：' + e.message, true); }
+    if (d && d.ok === false) {
+      out.innerHTML = `<div class="note warn">${esc(d.error || '解析失败')}</div>`;
       return;
     }
-    const n = r.node, src = r.source || {}, br = r.branch || {};
-    window.__draft = r;
-    out.innerHTML = `
-      <div class="draft">
-        <div class="draft-top">
-          ${src.cover ? `<img class="cover" src="/api/cover?u=${encodeURIComponent(src.cover)}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="cover"></div>`}
-          <div style="flex:1;min-width:0">
-            <div class="draft-t">${esc(src.title)}</div>
-            <div class="draft-m">${esc(src.up || '')} · ${fmtDur(src.duration)} · ${fmtViews(src.view)}</div>
-          </div>
-        </div>
-        <div class="draft-body">
-          <div class="draft-row"><b>归入</b><span style="color:${esc(br.color)}">${esc(br.icon || '')} ${esc(br.name || '未分类')}${r.merge ? '' : '（新枝）'}</span></div>
-          <div class="draft-row"><b>抽出</b><span>${n.moves.length} 条要点${n.draft ? '（规则抽取，建议再让 Agent 精拆）' : ''}</span></div>
-          <div class="draft-row"><b>触发</b><span>${esc((n.triggers || []).join(' / '))}</span></div>
-          <div class="note ${r.merge ? 'warn' : ''}">${esc(r.note)}</div>
-          ${r.merge ? `<div class="note">树上的位置：<b>${esc(r.merge.title)}</b>（已有 ${r.merge.sources} 个来源，合并后 ${r.merge.sources + 1} 个）</div>` : ''}
-          <div class="draft-actions">
-            <button class="btn primary" id="btn-commit">${r.merge ? '合并进这个位置' : '挂到树上'}</button>
-            <button class="btn" id="btn-cancel">先不存</button>
-          </div>
-        </div>
-      </div>`;
-    $('#btn-commit').addEventListener('click', async () => {
-      const res = await api('/api/commit', { draft: { node: n, source: src }, mergeId: r.merge ? r.merge.id : null });
-      if (!res.ok) return toast('入树失败', true);
-      toast(res.merged ? '已合并，没有新增噪音' : '已挂上树 · ' + res.nodeTitle);
-      $('#ingest-url').value = '';
-      out.innerHTML = `<div class="note">${res.merged ? '这次收藏只是给已有的知识点多加了一份来源。' : '新枝已生成。回树里看看它在哪个位置。'}</div>`;
-      await loadState(); paintTree(); health = null; paintFav();
-    });
-    $('#btn-cancel').addEventListener('click', () => { out.innerHTML = ''; });
+    $('#ingest-url').value = '';
+    out.innerHTML = `<div class="note">${d.duplicate ? '这条已经在库里了。' : '已开始拆解，约 30 秒。'}</div>`;
+    toast(d.duplicate ? '这条已经在库里了' : '已开始拆解');
+    if (d.id) setTimeout(() => { location.hash = '#/read/' + d.id; }, 400);
   }
 
   /* ─────────────────────────────────────────── 自评 */
@@ -645,10 +657,41 @@
     if (busy && !resPoll) {
       resPoll = setInterval(async () => {
         if (current !== 'res') { clearInterval(resPoll); resPoll = null; return; }
+        if (document.hidden) return;          // 切到后台就别刷了
         await paintRes();
       }, 2500);
     }
     if (!busy && resPoll) { clearInterval(resPoll); resPoll = null; }
+  }
+
+  async function uploadFile(file) {
+    if (!file) return;
+    const hint = $('#res-drop-hint');
+    if (!/\.(mp4|mkv|mov|webm|flv|m4v|avi)$/i.test(file.name)) {
+      return toast('只支持 mp4/mkv/mov/webm/flv/m4v/avi', true);
+    }
+    if (file.size > 800 * 1024 * 1024) return toast('文件超过 800MB', true);
+    hint.textContent = `上传中 ${(file.size / 1048576).toFixed(1)}MB，别关页面…`;
+    try {
+      const r = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': file.type || 'application/octet-stream',
+                   'X-Filename': encodeURIComponent(file.name) },
+        body: file,
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) {
+        hint.textContent = '';
+        return toast('上传失败：' + (d.error || ('HTTP ' + r.status)), true);
+      }
+      hint.textContent = `已收到（${(d.size / 1048576).toFixed(1)}MB），开始拆解…`;
+      toast('已收到，开始拆解（默认前 30 分钟）');
+      await paintRes();
+      setTimeout(() => { location.hash = '#/read/' + d.id; }, 600);
+    } catch (e) {
+      hint.textContent = '';
+      toast('上传失败：' + e.message, true);
+    }
   }
 
   async function lookupPages() {
@@ -914,6 +957,24 @@
         const v = resUrl.value.trim();
         if (v && v !== last && /bilibili|b23\.tv|BV[0-9A-Za-z]{10}/i.test(v)) { last = v; lookupPages(); }
       });
+    }
+
+    // 本机视频：拖进来或选文件，走 /api/upload（原始字节 + X-Filename）
+    const drop = $('#res-drop');
+    if (drop) {
+      const over = (on) => drop.classList.toggle('over', on);
+      ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => {
+        e.preventDefault(); over(true);
+      }));
+      ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => {
+        e.preventDefault(); over(false);
+      }));
+      drop.addEventListener('drop', (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        uploadFile(f);
+      });
+      $('#btn-res-pick').addEventListener('click', () => $('#res-file').click());
+      $('#res-file').addEventListener('change', (e) => uploadFile(e.target.files && e.target.files[0]));
     }
 
     $('#omni').addEventListener('keydown', (e) => {

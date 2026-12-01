@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 import base64
+import gzip
+import hashlib
 import json
 import os
 import re
@@ -34,9 +36,24 @@ MIME = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
         ".ico": "image/x-icon", ".mp4": "video/mp4", ".wav": "audio/wav"}
 
+UPLOAD_EXTS = {".mp4", ".mkv", ".mov", ".webm", ".flv", ".m4v", ".avi"}
+UPLOAD_MAX = 800 * 1024 * 1024          # 800MB，超出直接拒绝而不是把内存撑爆
+UPLOAD_CAP_SECONDS = 1800               # 本地文件默认最多处理 30 分钟（CPU 转写）
+
 
 def jbytes(obj) -> bytes:
     return json.dumps(obj, ensure_ascii=False).encode("utf-8")
+
+
+def json_payload(raw: bytes, accept: str) -> tuple[bytes, str | None]:
+    """大响应才 gzip：小 JSON 压缩反而更慢、还多一层头。"""
+    if len(raw) > 2048 and "gzip" in (accept or "").lower():
+        return gzip.compress(raw), "gzip"
+    return raw, None
+
+
+def json_etag(raw: bytes) -> str:
+    return '"' + hashlib.md5(raw).hexdigest() + '"'
 
 
 def _friendly(err: str) -> str:
@@ -62,18 +79,45 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):
-        if "/api/" in (args[0] if args else ""):
-            sys.stderr.write("%s %s\n" % (self.command, args[0] if args else ""))
+        # http.server 在 4xx/5xx 时会把 HTTPStatus 传进来，直接做 `in` 判断会抛 TypeError，
+        # 结果整个请求线程被杀掉、浏览器看到连接被中断（实测过，表现为"卡/报错"）。
+        try:
+            text = " ".join(str(a) for a in args)
+        except Exception:  # noqa: BLE001
+            text = fmt
+        if "/api/" in text:
+            sys.stderr.write("%s %s\n" % (self.command, text))
+
+    def _safe_write(self, body: bytes) -> bool:
+        """客户端提前断开时不要炸栈（封面/大 JSON 常见），返回是否写完。"""
+        try:
+            self.wfile.write(body)
+            return True
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            return False
 
     # ---------------------------------------------------------- helpers
     def send_json(self, obj, code=200):
-        body = jbytes(obj)
+        raw = jbytes(obj)
+        etag = json_etag(raw)
+        # 条件请求：客户端带上次的 ETag，直接 304，省掉 187KB 的重复传输与重绘
+        if self.command == "GET" and self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        body, enc = json_payload(raw, self.headers.get("Accept-Encoding") or "")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("ETag", etag)
+        self.send_header("Vary", "Accept-Encoding")
+        if enc:
+            self.send_header("Content-Encoding", enc)
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body)
+        self._safe_write(body)
 
     def send_file(self, path, cache="no-cache"):
         if not os.path.isfile(path):
@@ -103,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.send_header("Cache-Control", cache)
         self.end_headers()
-        self.wfile.write(body)
+        self._safe_write(body)
 
     def read_json(self):
         try:
@@ -179,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Disposition", 'inline; filename="yishi.ics"')
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(body)
+            self._safe_write(body)
             return
         if path == "/api/events":
             self.send_json({"items": store.events(int(qs.get("n", ["40"])[0]))})
@@ -244,6 +288,9 @@ class Handler(BaseHTTPRequestHandler):
     # ---------------------------------------------------------- POST
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
+        if path == "/api/upload":
+            self.handle_upload()
+            return
         body = self.read_json()
         if not isinstance(body, dict):
             body = {"answers": body}
@@ -333,6 +380,65 @@ class Handler(BaseHTTPRequestHandler):
         th.start()
         self.send_json({"ok": True, "id": rid, "duplicate": False, "page": part["page"]})
 
+    # ---------------------------------------------------------- 本地上传
+    def handle_upload(self):
+        """收一个本地视频：原始字节 + X-Filename 头，落盘后走同一条流水线。
+
+        不用 multipart（stdlib 的 cgi 已废弃，手写解析易错）；分块写盘，不整段进内存。
+        """
+        name = urllib.parse.unquote(self.headers.get("X-Filename") or "").strip()
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in UPLOAD_EXTS:
+            self.send_json({"ok": False, "error": f"不支持的格式「{ext or '无扩展名'}」，"
+                                                  f"支持 mp4/mkv/mov/webm/flv/m4v/avi"}, 400)
+            return
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            size = 0
+        if size <= 0:
+            self.send_json({"ok": False, "error": "没有收到文件内容"}, 400)
+            return
+        if size > UPLOAD_MAX:
+            self.send_json({"ok": False, "error": f"文件太大（{size / 1e6:.0f}MB），"
+                                                  f"上限 {UPLOAD_MAX // 1024 // 1024}MB"}, 413)
+            return
+        info = {"bvid": "", "title": name, "up": "本地文件", "url": "", "cover": "",
+                "duration": 0, "source": "file", "filename": name, "size": size}
+        rid = store.create_resource(info, 1)
+        dest = os.path.join(store.RES_DIR, rid, "clip.mp4")
+        tmp = dest + ".part"
+        got = 0
+        try:
+            with open(tmp, "wb") as fh:
+                while got < size:
+                    chunk = self.rfile.read(min(1 << 20, size - got))
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    got += len(chunk)
+            if got != size:
+                raise RuntimeError(f"只收到 {got}/{size} 字节，连接中断")
+            os.replace(tmp, dest)
+        except Exception as exc:  # noqa: BLE001
+            for p in (tmp, dest):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+            store.update_resource(rid, status="error", stage="上传失败",
+                                  error=f"{type(exc).__name__}: {exc}")
+            self.send_json({"ok": False, "error": f"保存失败：{exc}"}, 500)
+            return
+        store.update_resource(rid, has_video=1, meta=json.dumps(info, ensure_ascii=False))
+        store.log("upload", f"收到本地视频《{name}》（{size / 1e6:.1f}MB），开始拆解",
+                  {"resource": rid})
+        th = threading.Thread(target=pipeline_run.process, args=(rid, UPLOAD_CAP_SECONDS),
+                              daemon=True)
+        th.start()
+        self.send_json({"ok": True, "id": rid, "size": size, "filename": name,
+                        "cap_seconds": UPLOAD_CAP_SECONDS})
+
     # ---------------------------------------------------------- 封面代理
     def cover(self, url):
         if not url.startswith("http"):
@@ -354,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "public, max-age=86400")
                 self.end_headers()
-                self.wfile.write(body)
+                self._safe_write(body)
                 return
             except Exception as exc:
                 last = exc
@@ -366,7 +472,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(px)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(px)
+        self._safe_write(px)
 
 
 def main():

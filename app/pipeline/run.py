@@ -135,33 +135,47 @@ def _run(rid: str, max_seconds: float) -> None:
     store.update_resource(rid, status="running", stage="读取视频信息", progress=4)
     clip = os.path.join(_dir(rid), "clip.mp4")
     wav = os.path.join(_dir(rid), "audio16k.wav")
+    is_file = (meta or {}).get("source") == "file"
 
-    # 1. 字幕：优先平台 CC
     cues, tsource = [], None
-    subs = bili.subtitles(bvid, cid)
-    if subs.get("ok"):
-        _stage(rid, "读取成片字幕", 10)
-        item = subs["items"][0]
-        try:
-            cues = bili.fetch_subtitle_json(item["url"])
-            tsource = "bilibili-cc:" + (item.get("lan") or "zh")
-        except Exception:
-            cues = []
+    if is_file:
+        # 本地文件：不走 B 站字幕与 playurl，clip.mp4 就是上传的那份
+        _stage(rid, "读取本地视频", 10)
+        if not os.path.exists(clip) or os.path.getsize(clip) < 1024:
+            raise RuntimeError("上传文件不存在或小于 1KB，可能没传完")
+        probe = media.probe(clip)
+        full = probe["duration"] or 0
+        dur = min(full or max_seconds, max_seconds)
+        store.update_resource(rid, has_video=1, duration=int(dur))
+        if full and full > dur + 1:
+            store.log("warn", f"本地视频 {full:.0f}s，本次只处理前 {dur:.0f}s（CPU 转写），"
+                              f"后面可以再补", {"resource": rid})
+    else:
+        # 1. 字幕：优先平台 CC
+        subs = bili.subtitles(bvid, cid)
+        if subs.get("ok"):
+            _stage(rid, "读取成片字幕", 10)
+            item = subs["items"][0]
+            try:
+                cues = bili.fetch_subtitle_json(item["url"])
+                tsource = "bilibili-cc:" + (item.get("lan") or "zh")
+            except Exception:
+                cues = []
 
-    # 2. 视频流 + 音轨
-    _stage(rid, "拉取视频流", 18)
-    stream = bili.playurl(bvid, cid, qn=32)
-    if not os.path.exists(clip) or os.path.getsize(clip) < 1024:
-        media.grab(stream["url"], clip, max_seconds, headers=bili.STREAM_HEADERS)
-    probe = media.probe(clip)
-    dur = min(probe["duration"] or max_seconds, max_seconds)
-    store.update_resource(rid, has_video=1, duration=int(dur))
+        # 2. 视频流 + 音轨
+        _stage(rid, "拉取视频流", 18)
+        stream = bili.playurl(bvid, cid, qn=32)
+        if not os.path.exists(clip) or os.path.getsize(clip) < 1024:
+            media.grab(stream["url"], clip, max_seconds, headers=bili.STREAM_HEADERS)
+        probe = media.probe(clip)
+        dur = min(probe["duration"] or max_seconds, max_seconds)
+        store.update_resource(rid, has_video=1, duration=int(dur))
 
-    # 充电/付费视频的公开流常常只有一段试看，如实标出来，不假装读完整片
-    reported = float(meta.get("part_duration") or meta.get("duration") or 0)
-    if reported and dur < reported * 0.75 and abs(dur - max_seconds) > 5:
-        store.log("warn", f"只拿到 {int(dur)} 秒公开片段（原片 {int(reported)} 秒），"
-                          f"后面的内容无法访问", {"resource": rid})
+        # 充电/付费视频的公开流常常只有一段试看，如实标出来，不假装读完整片
+        reported = float(meta.get("part_duration") or meta.get("duration") or 0)
+        if reported and dur < reported * 0.75 and abs(dur - max_seconds) > 5:
+            store.log("warn", f"只拿到 {int(dur)} 秒公开片段（原片 {int(reported)} 秒），"
+                              f"后面的内容无法访问", {"resource": rid})
 
     if not cues:
         _stage(rid, "抽取音轨", 26)
