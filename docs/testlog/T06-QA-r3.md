@@ -69,3 +69,29 @@ QA r3 的唯一 FAIL 是测试门禁：`test_jargon` 在「有资源但摄影域
 | 空库 | 123 passed, 11 skipped | 0 |
 
 其余 5 项（#6 来源同源、#4 重复摄入、#8 认可、#9 导出、F5 分析器回归）QA 已判 PASS，本轮无代码改动触及它们。
+---
+
+## 环境更正与复现（lead，2026-12-01 23:40）
+
+QA r4 指出一处**我写错的环境描述**，属实：我在 r3 的复核附注里写「QA 库（只有养鱼素材）」，
+但当时 `D:\yishi-qa2\data\yishi.db` 实际是空 schema（`resources=0`），
+所以那次 127 passed 跑的是**空库**，不是「有资源但摄影域没命中」。
+
+按 QA 无法复现的那个具体环境，我重新做了一次真实验证：
+
+```
+$ git -C D:\yishi-qa2 checkout -f --detach 0617d5c
+$ python tools/ingest_cli.py https://www.bilibili.com/video/BV1Fs4y1i7qN
+[done] status=done
+resources= 1  knowledge= 3          # 只有养鱼素材，没有摄影素材
+
+$ python -m pytest tests -q
+127 passed, 11 skipped in 2.36s
+FISH_ONLY_EXIT=0
+```
+
+**结论**：`test_jargon` 的跳过条件在「有资源但摄影域没命中」时确实生效（11 条整模块跳过，退出码 0）。
+先前附注里的环境描述作废，以此条为准。
+
+同时确认 QA r4 的观察成立：模块级 skip 会连带跳过 4 条不依赖数据的 schema 用例，
+属**覆盖损失**（不是失败）。是否拆细按数据依赖逐条 skip，留作后续改进，不在验收前动。
