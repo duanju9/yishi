@@ -142,3 +142,46 @@ python -m pytest tests -q          # 测试门禁
 ```
 
 四条全过 = 允许提交。
+
+---
+
+## 八、工程记忆入口（Worker 开工必读、收工必更新）
+
+| 内容 | 唯一事实源 |
+|---|---|
+| 产品核心与硬约束 | 本文件 + `docs/requirements/SRS-v0.7.md` |
+| 系统架构 | `docs/ARCHITECTURE-v0.7.md`、`docs/DESIGN.md` |
+| 共享契约（冻结） | `docs/contracts.md`：8 张表 / 24 条路由 / 12 条不变量 |
+| 知识拆分协议 | `docs/specs/ingest.md`、`docs/specs/v0.7-knowledge-system.md` |
+| 记忆归纳协议 | `docs/specs/commitment.md`、`docs/specs/recall.md` |
+| 认知碰撞协议 | `docs/specs/claim-merge.md` |
+| 数据真实性规范 | `docs/audit/T00-SUMMARY.md` |
+| 独立测试标准 | `docs/specs/evidence-gate.md` + `tests/` |
+| 架构决策历史 | `docs/decisions/KNOWLEDGE-SYSTEM-ADR.md`、`docs/adr/` |
+| 失败案例与否决方案 | `docs/AUDIT.md`、`docs/superagent/01-SUPERAGENT-VERDICT.md` |
+| 当前进度 | `PROGRESS.md` |
+| 用户验收反馈 | Issue 的 `status:human-check` 评论（不是对话记录） |
+| Agent 交接记录 | 本文件第九节 + Issue 评论 |
+
+- **Worker 启动**：先读本表中属于自己角色的文件，再动手。
+- **Worker 结束**：更新自己负责范围内的记忆，写实际 commit、测试状态（`PASS`/`FAIL`/`BLOCKED`/`NOT_RUN`）、未解决问题。
+- 未经验证的能力不得标完成；标签不能代替测试结果。
+
+## 九、环境事实（踩过的坑，别再踩）
+
+| 事实 | 做法 |
+|---|---|
+| PATH 上的 `python` 是 WindowsApps 空壳 | 用 bundled：`C:\Users\DuanJu\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\python\python.exe` |
+| `pnpm` 不在 PATH | 用 `~\.local\bin\pnpm.cmd` |
+| `gh` 已装但未授权 | 未 auth 前 GitHub API 403；授权只能由用户本人完成 |
+| 子 agent 写中文文件 | 必须用 `write` 工具或显式 UTF-8 并回读校验（PowerShell 默认编码曾把整份 24KB 文档写成问号，整份作废） |
+| SuperAgent | Windows 上不可用，不要重试：`docs/superagent/01-SUPERAGENT-VERDICT.md` |
+| 提交门禁 | pre-commit 跑 deps + pytest + spec；`docs/specs/` 只放五段齐全的功能 spec，契约类文档放 `docs/` |
+
+## 十、Issue / PR 协议
+
+- 任务卡模板：`.github/ISSUE_TEMPLATE/task.yml`；建卡脚本 `tools/setup_github_protocol.ps1`（幂等，按标题跳过）。
+- 标签：`priority:P0/P1/P2`、`role:architecture|knowledge|memory|collision|frontend|qa`、`status:blocked|ready|running|review|human-check|done`、`sprint:12h-v0.1`。
+- 每个任务一个分支（`agent/<task>`）+ 一个 PR；PR 必须关联 Issue 编号。
+- PR 创建 ≠ 任务完成；禁止自动合并；待人工确认进 `status:human-check`。
+- 一个任务一个主责角色；跨角色协作写进「依赖 Issue」；共享契约变更只能由 architecture 角色发起。

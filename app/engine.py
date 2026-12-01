@@ -134,7 +134,11 @@ def days_since(day: str | None) -> int:
 
 # ---------------------------------------------------------------- state i/o
 
-def _load_seed_files() -> dict:
+DEMO_SEED_ENV = "YISHI_LOAD_DEMO_SEED"
+
+
+def _read_seed_files() -> dict:
+    """只读地合并所有 seed_*.json；不决定是否使用它们。"""
     merged = {"branches": [], "nodes": [], "links": []}
     for path in sorted(glob.glob(os.path.join(DATA, "seed_*.json"))):
         try:
@@ -145,6 +149,46 @@ def _load_seed_files() -> dict:
         for key in ("branches", "nodes", "links"):
             merged[key].extend(blob.get(key) or [])
     return merged
+
+
+def _seed_node_ids() -> set[str]:
+    """种子节点 id 集合，用来把历史库里混进来的种子节点标成 demo。"""
+    try:
+        return {str(n["id"]) for n in _read_seed_files()["nodes"] if n.get("id")}
+    except Exception:
+        return set()
+
+
+def _load_seed_files() -> dict:
+    """示例数据默认不加载。
+
+    2026-12-01 审计 P0-2：原来无条件加载 seed_*.json，41 个节点带着
+    mastery/usedCount/lastUsed 直接进树，用户第一次打开就"拥有"别人的经历。
+    现在必须显式 YISHI_LOAD_DEMO_SEED=1 才加载，且加载时抹掉个人行为记录。
+    """
+    if os.environ.get(DEMO_SEED_ENV) != "1":
+        return {"branches": [], "nodes": [], "links": []}
+    seed = _read_seed_files()
+    for n in seed["nodes"]:
+        n["usedCount"] = 0
+        n["lastUsed"] = None
+        n["demo"] = True
+    return seed
+
+
+def _mark_demo(state: dict) -> dict:
+    """给已存在的树里属于种子的节点打 demo 标记。
+
+    不删除、不改掌握度：先让它们在数据上可区分，呈现层（T05）再决定怎么显示。
+    """
+    ids = _seed_node_ids()
+    if not ids:
+        return state
+    for n in state.get("nodes") or []:
+        if str(n.get("id")) in ids:
+            n["demo"] = True
+    return state
+
 
 
 def default_profile() -> dict:
@@ -220,7 +264,7 @@ def load_state() -> dict:
         import store
         st = store.get_kv("state")
         if st and st.get("nodes"):
-            return st
+            return _mark_demo(st)
     except Exception:
         pass
     if os.path.exists(STATE_PATH):
@@ -228,7 +272,7 @@ def load_state() -> dict:
             with open(STATE_PATH, encoding="utf-8") as fh:
                 state = json.load(fh)
             if state.get("nodes"):
-                return state
+                return _mark_demo(state)
         except Exception:
             pass
     state = build_initial()
@@ -381,13 +425,40 @@ def best_timestamp(node: dict, query: str) -> dict | None:
 
 
 def timestamp_url(url: str, t: int) -> str:
+    """把秒数写进 URL；已有 t= 参数时替换而不是追加。
+
+    2026-12-01 H3 验证发现：来源 url 本身带 t=0，再追加会得到 &t=0&t=53，
+    B 站只认第一个 t，点开永远停在 0 秒。
+    """
     if not url:
         return url
+    url = re.sub(r"([?&])t=\d+", r"\1", url).rstrip("?&")
     sep = "&" if "?" in url else "?"
     return f"{url}{sep}t={int(t)}"
 
 
 # ---------------------------------------------------------------- recall
+
+def _source_label(src: dict | None, node_src: dict | None) -> str:
+    """一条来源该显示什么标题。
+
+    2026-12-01 QA r2 #6：`title` 取的是节点时间戳的标题（视频 1），而 `up/url`
+    取 claim 级来源（视频 2），同一条召回里混了两个视频。标题必须和 url 同源；
+    拿不到标题就退成 BV 号，宁可少信息也不张冠李戴。
+    """
+    src = src or {}
+    node_src = node_src or {}
+    if src.get("title"):
+        return src["title"]
+    url = src.get("url") or ""
+    if url and url == (node_src.get("url") or ""):
+        return node_src.get("title") or ""
+    m = re.search(r"(BV[0-9A-Za-z]+)", url)
+    if m:
+        page = re.search(r"[?&]p=(\d+)", url)
+        return m.group(1) + (f" · P{page.group(1)}" if page else "")
+    return node_src.get("title") or ""
+
 
 def recall(state: dict, query: str) -> dict:
     query = (query or "").strip()
@@ -503,7 +574,7 @@ def recall(state: dict, query: str) -> dict:
                 "layer": n.get("layer") or layer_of(n.get("mastery", 0)),
                 "support": m.get("support") or len(claim_srcs) or 0,
                 "conflict": m.get("status") == "conflict",
-                "source": {"title": (ts or {}).get("title") or node_src.get("title"),
+                "source": {"title": _source_label(top_src, node_src),
                            "up": src_up,
                            "url": src_url,
                            "at": timestamp_url(src_url or "", src_t or 0),
@@ -929,9 +1000,20 @@ def set_commitment(state: dict, node_id: str, agree: str = "yes", scenario: str 
         "when": (when or "")[:40], "note": (note or "")[:120],
         "at": now_iso(), "stage": stage, "due": due, "done": due is None,
     }
-    delta = {"yes": 4, "partial": 1, "no": -5}[agree]
-    node["mastery"] = max(0, min(100, node.get("mastery", 0) + delta))
-    node["layer"] = layer_of(node["mastery"])
+    # 认知确认 ≠ 掌握（审计 P0-3 / #32）。
+    # 认可只记录"我认这件事"，不推进掌握度；掌握度只能由实践证据推进
+    # （复习反馈 review、真实使用 usedCount）。否认是负向证据，仍然扣分。
+    conf = node.get("confirm") or {}
+    node["confirm"] = {
+        "agree": agree,
+        "count": int(conf.get("count") or 0) + 1,
+        "yes": int(conf.get("yes") or 0) + (1 if agree == "yes" else 0),
+        "no": int(conf.get("no") or 0) + (1 if agree == "no" else 0),
+        "at": now_iso(),
+    }
+    if agree == "no":
+        node["mastery"] = max(0, node.get("mastery", 0) - 5)
+        node["layer"] = layer_of(node["mastery"])
     state.setdefault("events", []).insert(0, {
         "t": now_iso(), "type": "commit",
         "text": f"《{clip(node.get('title'), 18)}》"

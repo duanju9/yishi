@@ -118,3 +118,49 @@
 - 文章 / PDF 未接入
 
 详见 `docs/DESIGN.md`。
+
+## 2026-12-01 · v0.1 冲刺：真实审计、P0 修复与闭环验证
+
+### 做了什么
+
+- **三路独立审计**（数据链路 / 认知统计 / 前端实验口径）→ `docs/audit/T00-*.md` + 汇总，共 5 条 P0
+- **P0 全部修复**（均有 PR 与回归测试）：
+  - 空引文放行 → `llm.clean_claims` 无引文即拒（`f35507e`）
+  - 定位不到字幕猜时间 → `run._locate` 返回 None（`6d2ea39`）
+  - 降级冒充模型 → `analyzer_label()` 只有真产出才算 deepseek（`e7fa468`）
+  - 种子冒充个人经历 → 默认不加载，演示模式抹掉伪造历史（`agent/t31`）
+  - 认可即掌握 → 认可只写 `confirm`，不动 mastery（`ec937f7` + ADR-001）
+  - 编造测试通过率 → 冒烟报告真跑 pytest（`97ceb8b`）
+- **真实闭环验证**：H3 摄入 23.1s / 3 claim 全有证据秒数；H6 跨视频识别真实对立说法（带 why）；H8 API + headless 截图渲染通过
+- **共享契约冻结**：`docs/contracts.md`（8 表 / 24 路由 / 12 不变量）
+- **导出能力补齐**：`tools/export_vault.py`（SQLite → Obsidian Markdown，单向）
+
+### 实测数字
+
+| 项 | 值 |
+|---|---|
+| 测试 | 98 → **138 passed**（有数据）；空库 123 passed / 11 skipped，均 exit 0 |
+| 门禁 | deps 通过、spec 16 份全过 |
+| 审计 P0 | 5 条，全部有修复 PR |
+| QA 轮次 | 3 轮（第 2 轮 11 PASS / 1 FAIL / 1 NOT_RUN，第 3 轮定向复测） |
+
+### 关键教训
+
+1. **测试会把 bug 锁成预期**：`test_clean_claims_allows_empty_quote`、
+   `test_agree_adjusts_mastery_up_disagree_down` 都在断言错误行为，改的是测试不是实现。
+2. **QA 必须钉提交**：第二轮 QA 在旧 worktree 上跑，产生 2 条失效 FAIL。
+3. **批越大模型越容易漏判**：冲突判定从 5×3 批量改逐条成对后才发现真实冲突。
+4. **`--disable-gpu` 的 headless 截图会把文字渲染成黑色**，差点误报成前端缺陷。
+
+### 未解决（按优先级）
+
+1. `--force` 重灌会产生重复 segment/knowledge（F2，需 store 层幂等或整资源替换）
+2. ASR 噪声标题直接成为节点名（#16，界面可见）
+3. 交互层（点击/抽屉/冲突展开）未验证，无浏览器自动化
+4. 普通 LLM 与弈识同题对照缺基线（#13 NOT_RUN）
+5. `#32` 第二阶段：实践验证对象仍需 schema + ADR
+6. `asr.py` 硬编码 `C:\Users\DuanJu`
+
+### 合并入口
+
+PR #36（`agent/release` → `feat/intent-recall`），其余 PR #27–#35 合并后自动变空 diff。

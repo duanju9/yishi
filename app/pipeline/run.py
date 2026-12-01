@@ -18,8 +18,11 @@ import store
 ROOT = store.ROOT
 
 
-def _locate(chapter: dict, statement: str) -> float:
-    """把一句知识放回它最可能被说出来的那条字幕上，拿到真实秒数。"""
+def _locate(chapter: dict, statement: str) -> float | None:
+    """把一句知识放回它最可能被说出来的那条字幕上，拿到真实秒数。
+
+    找不到任何字面重合就返回 None：宁可这条不入库，也不拿章节起点冒充证据秒数。
+    """
     def grams(s):
         t = "".join(c for c in s if c.isalnum())
         return {t[i:i + 2] for i in range(len(t) - 1)}
@@ -33,6 +36,8 @@ def _locate(chapter: dict, statement: str) -> float:
         s = len(g & target) / len(target or {1})
         if s > score:
             best, score, best_t = cue, s, cue.get("start", best_t)
+    if best is None:
+        return None
     return round(best_t, 2)
 
 
@@ -224,6 +229,7 @@ def _run(rid: str, max_seconds: float) -> None:
     # 4.5 用 DeepSeek 理解内容：一次调用产出章节 + claim（含内核/层级）+ 体系主干
     #     不可用时退回规则抽取（不阻断流水线）
     llm_info = None
+    llm_ok = False
     if llm.available():
         _stage(rid, "DeepSeek 理解内容", 78)
         try:
@@ -251,11 +257,14 @@ def _run(rid: str, max_seconds: float) -> None:
                     stmt = str(k.get("statement") or "").strip()
                     if not stmt:
                         continue
+                    t = _locate(ch, stmt)
+                    if t is None:
+                        continue      # 字幕里找不到对应句子：证据不足，不入库
                     items.append({"name": str(k.get("name") or stmt[:10])[:14],
                                   "statement": stmt[:80],
                                   "kind": k.get("kind") if k.get("kind") in
                                   ("concept", "method", "principle", "point") else "point",
-                                  "t": _locate(ch, stmt),
+                                  "t": t,
                                   # 同一次理解产出的结构标注，随 claim 一起带走
                                   "core": k.get("core") or "",
                                   "level": k.get("level") or "",
@@ -264,9 +273,19 @@ def _run(rid: str, max_seconds: float) -> None:
             if llm_info.get("overview"):
                 store.update_resource(rid, overview=llm_info["overview"],
                                       tags=json.dumps(llm_info.get("tags") or [], ensure_ascii=False))
-            store.update_resource(rid, analyzer="deepseek")
-            store.log("llm", f"DeepSeek 完成理解：{len(llm_info.get('chapters') or {})} 章",
-                      {"resource": rid})
+            label = analyzer_label(llm_info)
+            store.update_resource(rid, analyzer=label)
+            if label == "deepseek":
+                store.log("llm", f"DeepSeek 完成理解：{len(llm_info.get('chapters') or {})} 章",
+                          {"resource": rid})
+            else:
+                # 模型没产出任何章节理解（例如全部章节过短被跳过）：不能标成模型结果
+                store.log("warn", "模型未产出任何章节理解，按规则抽取记录", {"resource": rid})
+            llm_ok = label == "deepseek"
+
+    if not llm_ok:
+        # 模型不可用或调用失败：如实标成规则抽取，不冒充分析器结果
+        store.update_resource(rid, analyzer="rules")
 
     # 5. 关键帧 + 知识单元
     _stage(rid, "抽取关键帧", 82)
@@ -494,7 +513,7 @@ def _claim(k: dict, meta: dict, src: dict, why: str = "", status: str = "ok") ->
         "q": src["quality"],
         "status": status,
         "sources": [{"up": meta.get("up") or "", "url": src["url"], "t": k["t"],
-                     "q": src["quality"]}],
+                     "title": src.get("title") or "", "q": src["quality"]}],
         "support": 1,
     }
 
@@ -503,7 +522,8 @@ def _attach(move: dict, meta: dict, src: dict, t: float) -> None:
     """同一件事又出现了一次：只加来源，不新增 claim。"""
     move.setdefault("cid", _cid(move.get("t") or ""))
     srcs = move.setdefault("sources", [])
-    srcs.append({"up": meta.get("up") or "", "url": src["url"], "t": t, "q": src["quality"]})
+    srcs.append({"up": meta.get("up") or "", "url": src["url"], "t": t,
+                 "title": src.get("title") or "", "q": src["quality"]})
     move["support"] = len(srcs)
     if src["quality"] > (move.get("q") or 0):
         move["q"] = src["quality"]
@@ -540,6 +560,59 @@ def _conflict_entry(k: dict, node: dict, move: dict, v: dict, meta: dict, src: d
             "why": v.get("why") or "同一件事的两种说法"}
 
 
+def analyzer_label(llm_info: dict | None) -> str:
+    """这次摄取该记成哪个分析器。
+
+    QA r2 F5：全部章节都短于 MIN_CHAPTER_CHARS 时，`analyze_full` 一个批次都没发，
+    返回的是"空成功"；旧代码只要 llm_info 是真值就写 `analyzer=deepseek`，
+    于是"模型从没被调用"也被标成模型结果。只有真的产出章节理解才算 deepseek。
+    """
+    return "deepseek" if (llm_info or {}).get("chapters") else "rules"
+
+
+def _conflict_snapshot(state: dict, home: str, limit: int = 24) -> list[tuple]:
+    """冲突候选快照：必须在写入本片知识之前取。
+
+    2026-12-01 H6 实测的坑：原来在写完之后按"节点来源 URL 是否含本片"排除，
+    merged 节点头上会挂上本片来源，于是**整批被当成自己跳过**，old_pool 为空，
+    一条冲突都判不出来。改为提前取快照，不再看 URL。
+
+    同枝优先，再补其它枝（跨枝碰撞本来就是产品要的能力），总数封顶。
+    """
+    moves = [(n, m) for n in state.get("nodes") or []
+             for m in (n.get("moves") or []) if m.get("t")]
+    same = [(n, m) for n, m in moves if n.get("branch") == home]
+    other = [(n, m) for n, m in moves if n.get("branch") != home]
+    return (same + other)[:limit]
+
+
+def _conflict_pairs(new_claims: list[tuple[dict, str]], old_pool: list[tuple],
+                    max_news: int = 6, max_olds: int = 6) -> list[tuple[list[tuple[str, str]], list[tuple]]]:
+    """把"新 claim × 旧知识"铺成成对候选，按新 claim 分组。
+
+    2026-12-01 实测：`find_conflicts` 让模型一次性从 5×3 里找矛盾，返回空；
+    同一对句子单独判却能正确判成冲突（why：「一个扔掉底砂，一个推荐保留底砂」）。
+    批越大越容易漏，所以每条新 claim 单独一组（≤6 对）判断。
+    """
+    groups = []
+    for k, nid in new_claims[:max_news]:
+        stmt = (k.get("statement") or "").strip()
+        if not stmt:
+            continue
+        pairs, index = [], []
+        seen: set[str] = set()
+        for onode, omove in old_pool[:max_olds]:
+            old = (omove.get("t") or "").strip()
+            if not old or old in seen:
+                continue
+            seen.add(old)
+            pairs.append((stmt, old))
+            index.append(((k, nid), (onode, omove)))
+        if pairs:
+            groups.append((pairs, index))
+    return groups
+
+
 def graft(rid: str, meta: dict, chs: list[dict], dur: float,
           overview: str = "", tags: list[str] | None = None,
           system: dict | None = None) -> dict:
@@ -566,6 +639,8 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
     added = 0
     merged = 0
     conflict_n = 0
+    # 先取快照：下面的写入会给 merged 节点挂上本片来源，之后再取就取不到了
+    conflict_pool = _conflict_snapshot(state, home)
     fresh_nodes: dict[str, dict] = {}
     new_claims: list[tuple[dict, str]] = []
     for ch in chs:
@@ -692,45 +767,31 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
                 store.set_node(k["id"], node_id)
             new_claims.append((k, node_id))
 
-    # 全片冲突扫描：这条视频的所有新 claim 一次性对撞同枝旧知识
+    # 全片冲突扫描：这条视频的所有新 claim 一次性对撞**本片写入前**的旧知识
     if llm.available() and new_claims:
-        old_pool = []
-        this_url = meta.get("url") or ""
-        for n in state["nodes"]:
-            if n.get("branch") != home:
-                continue
-            urls = " ".join(s.get("url") or "" for s in n.get("sources") or [])
-            if this_url and this_url in urls:
-                continue          # 跳过这次刚写进去的
-            for m in (n.get("moves") or []):
-                if m.get("t"):
-                    old_pool.append((n, m))
-        old_pool = old_pool[:24]
+        old_pool = conflict_pool
         if old_pool:
-            news = [k["statement"] for k, _ in new_claims][:12]
-            olds = [m["t"] for _, m in old_pool]
-            try:
-                hits = llm.find_conflicts(news, olds)
-            except Exception:
-                hits = []
+            groups = _conflict_pairs(new_claims, old_pool)
             byid = {n["id"]: n for n in state["nodes"]}
-            for hit in hits:
-                k, nid = new_claims[hit["n"]]
-                onode, omove = old_pool[hit["o"]]
-                target = byid.get(nid)
-                if not target:
-                    continue
-                target.setdefault("conflicts", [])
-                if len(target["conflicts"]) >= 6:
-                    continue
-                conflict_n += 1
-                target["conflicts"].append({
-                    "a": k["statement"], "aFrom": meta.get("up") or "",
-                    "aQuality": quality_of(meta, len(new_claims)),
-                    "b": omove["t"], "bFrom": omove.get("from") or onode.get("title") or "已有",
-                    "bQuality": omove.get("q") or 0, "bNode": onode["id"],
-                    "why": hit.get("why") or "同一件事的两种说法",
-                })
+            for pairs, index in groups:
+                verdicts = llm.judge_pairs(pairs)
+                for ((k, nid), (onode, omove)), v in zip(index, verdicts):
+                    if (v or {}).get("relation") != "conflict":
+                        continue
+                    target = byid.get(nid)
+                    if not target:
+                        continue
+                    target.setdefault("conflicts", [])
+                    if len(target["conflicts"]) >= 6:
+                        continue
+                    conflict_n += 1
+                    target["conflicts"].append({
+                        "a": k["statement"], "aFrom": meta.get("up") or "",
+                        "aQuality": quality_of(meta, len(new_claims)),
+                        "b": omove["t"], "bFrom": omove.get("from") or onode.get("title") or "已有",
+                        "bQuality": omove.get("q") or 0, "bNode": onode["id"],
+                        "why": v.get("why") or "同一件事的两种说法",
+                    })
 
     # 新节点和旧知识的关系
     for n in state["nodes"]:

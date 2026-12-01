@@ -21,7 +21,7 @@
 
 ### 表态与掌握度
 
-- `agree ∈ {yes, partial, no}`；增量 `+4 / +1 / −5`，clamp 到 `0–100`，随后同步 `layer`。
+- `agree ∈ {yes, partial, no}`；**认可不再改掌握度**，只写 `confirm` 计数；`no` 仍 `−5`（负向证据），clamp 到 `0–100`，随后同步 `layer`。见 ADR-001。
 - 每次表态覆盖整条 `commitment`（`stage` 归 0、`at` 记时间），并写一条 `commit` 事件。
 - `scenario` 截到 60 字，`when`（这周 / 这个月 / 说不好）截到 40 字，`note` 截到 120 字；`scenario` 会进提醒条与日历描述。
 - 不认可（`no`）不排复习，但节点保留：可能只是这条知识不适合你。
@@ -77,7 +77,7 @@
 - [ ] `test_practical_first_review_is_tomorrow`：practical 首次复习 `due` 非空、`stage = 0`、`kind = "practical"`、场景原样保存。
 - [ ] `test_curiosity_first_review_is_far_away`：curiosity 的首次 `due` 晚于 practical。
 - [ ] `test_disagree_means_no_review`：`agree = "no"` → `due = None`、`done = True`。
-- [ ] `test_agree_adjusts_mastery_up_disagree_down`：10 → 14（认可）、10 → 5（不认可）。
+- [ ] `test_agree_records_confirmation_without_touching_mastery`：10 → 10（认可）、10 → 5（不认可）。
 - [ ] `test_remember_moves_to_next_stage`：记得 → `stage = 1`、掌握度 +4。
 - [ ] `test_forget_resets_to_stage_zero`：忘了 → `stage = 0` 且重新有 `due`。
 - [ ] `test_internalized_stops_reminding`：66 加 4 到 70 后 `done = True`、`due = None`。

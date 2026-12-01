@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{--bg:#0b0d10;--card:#12161b;--line:#232a33;--ink:#e8edf2;--dim:#8b98a7;--mint:#6fe3c4;--amber:#f5b455;--red:#ff7a7a;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#14201d 0%,var(--bg) 60%);color:var(--ink);font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;padding:36px 44px 44px;}
+  h1{font-size:24px;margin:0 0 4px}
+  .sub{color:var(--dim);font-size:12.5px;margin-bottom:24px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .group{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px}
+  .group h2{font-size:14px;margin:0 0 2px}
+  .group .job{color:var(--dim);font-size:11px;margin-bottom:10px}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed #1c232b;font-size:12.5px}
+  .item:first-of-type{border-top:none}
+  .s{font-size:10.5px;padding:1.5px 7px;border-radius:999px;white-space:nowrap}
+  .ok{background:#12312a;color:var(--mint);border:1px solid #2f6f60}
+  .part{background:#2c2417;color:var(--amber);border:1px solid #5a4a2a}
+  .no{background:#2a1a1a;color:var(--red);border:1px solid #5a2a2a}
+  .foot{margin-top:20px;color:var(--dim);font-size:11.5px;display:flex;gap:20px;flex-wrap:wrap}
+  .kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:10.5px}
+</style>
+</head>
+<body>
+  <h1>弈识 · 功能图（按"用户要干成什么"分组）</h1>
+  <div class="sub">状态按真实实现标注：✅ 已实现并有测试/实跑证据 · ◐ 部分 · ✕ 未实现（不代表失败，代表没做）</div>
+
+  <div class="grid">
+    <div class="group">
+      <h2>① 收进来</h2>
+      <div class="job">把看到的东西变成可处理的数据</div>
+      <div class="item"><span>B 站链接摄入</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>本机视频上传</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>文章 / PDF</span><span class="s no">✕ 未接入</span></div>
+      <div class="item"><span>收藏夹整夹导入</span><span class="s no">✕ 未实现</span></div>
+    </div>
+
+    <div class="group">
+      <h2>② 拆明白</h2>
+      <div class="job">一段视频 → 能独立使用的知识</div>
+      <div class="item"><span>章节切分 + 命名</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>原子知识（claim）</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>证据秒数（可回溯）</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>内核 / 主干 / 体系</span><span class="s part">◐ 部分</span></div>
+      <div class="item"><span>适用条件 / 例外</span><span class="s part">◐ 部分</span></div>
+      <div class="item"><span>关键帧 OCR（板书）</span><span class="s no">✕ 未实现</span></div>
+    </div>
+
+    <div class="group">
+      <h2>③ 记住我</h2>
+      <div class="job">知识和我自己的经历发生关系</div>
+      <div class="item"><span>认可 / 部分认可 / 不认可</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>复习排期（1/3/7/15/30）</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>日历导出（.ics）</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>掌握度分层</span><span class="s part">◐ 部分</span></div>
+      <div class="item"><span>个人经历独立记录</span><span class="s no">✕ 未实现</span></div>
+      <div class="item"><span>认知时间轴</span><span class="s no">✕ 未实现</span></div>
+    </div>
+
+    <div class="group">
+      <h2>④ 找得到</h2>
+      <div class="job">用场景的话，调出能用的步骤</div>
+      <div class="item"><span>场景检索（自然语言）</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>每条结果带来源 + 秒数</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>缺口提示（"缺一块"）</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>跨领域迁移</span><span class="s part">◐ 部分</span></div>
+      <div class="item"><span>质量分排序</span><span class="s part">◐ 部分</span></div>
+    </div>
+
+    <div class="group">
+      <h2>⑤ 碰得响</h2>
+      <div class="job">新知识撞旧知识，撞出真问题</div>
+      <div class="item"><span>同题材对立说法识别</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>冲突带理由与双方来源</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>跨领域机制碰撞</span><span class="s part">◐ 部分</span></div>
+      <div class="item"><span>反例验证</span><span class="s no">✕ 未实现</span></div>
+    </div>
+
+    <div class="group">
+      <h2>⑥ 拿得走</h2>
+      <div class="job">知识能离开这个应用继续用</div>
+      <div class="item"><span>Markdown 导出（Obsidian）</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>导出带秒数来源链接</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>双向同步</span><span class="s no">✕ 明确不做</span></div>
+    </div>
+
+    <div class="group">
+      <h2>⑦ 信得过</h2>
+      <div class="job">宁可少给，也不编</div>
+      <div class="item"><span>无引文 / 引文不符不入库</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>定位不到字幕不猜时间</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>模型失败标 rules 不冒充</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>种子数据不当用户经历</span><span class="s ok">✅ 已实现</span></div>
+      <div class="item"><span>测试报告不写假通过率</span><span class="s ok">✅ 已实现</span></div>
+    </div>
+
+    <div class="group" style="border-color:#3a2a2a">
+      <h2>⑧ 已知短板</h2>
+      <div class="job">不藏，写在这里</div>
+      <div class="item"><span>ASR 噪声会变节点名</span><span class="s no">✕ 未修 #16</span></div>
+      <div class="item"><span>--force 重灌会重复</span><span class="s no">✕ 未修 F2</span></div>
+      <div class="item"><span>普通 LLM 同题对照</span><span class="s no">✕ 无基线</span></div>
+      <div class="item"><span>移动端真机</span><span class="s no">✕ 未验证</span></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>实跑数据：2 支真实视频 · 7 条知识 · 1 处真实冲突 · 138 passed</span>
+    <span>证据：docs/testlog/ · docs/audit/ · docs/contracts.md</span>
+  </div>
+</body>
+</html>
