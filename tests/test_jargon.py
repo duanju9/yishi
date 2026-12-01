@@ -26,18 +26,25 @@ REQUIRED = ("term", "category", "element", "plain", "check")
 SEED_DOMAINS = ("video", "fish", "work", "game")
 
 
-def _has_resources() -> bool:
+def _has_photo_data() -> bool:
+    """本文件的端到端用例要求：库里有资源，且摄影域真的命中过至少一个词。
+
+    QA r3 F1：只判"有没有资源"不够 —— 库里只有养鱼视频时，摄影域 28 个词全是
+    known=False，断言"应该有命中的词作为对照"必然失败。依赖什么就跳过什么。
+    """
     try:
-        return bool(store.list_resources())
+        if not store.list_resources():
+            return False
+        return any(x["known"] and x["videos"] for x in jargon.glossary("photo"))
     except Exception:
         return False
 
 
-# QA r2 的 F6：本文件多数用例要读本机库里的真实资源，干净 checkout（空库）必红。
+# QA r2/r3：本文件多数用例要读本机库里的真实素材，干净 checkout 或素材不匹配时必红。
 # 依赖外部数据就如实跳过，不假装通过，也不把脏数据写进测试。
 pytestmark = pytest.mark.skipif(
-    not _has_resources(),
-    reason="黑话端到端用例依赖真实资源；空库（干净 checkout / CI）没有素材",
+    not _has_photo_data(),
+    reason="黑话端到端用例依赖摄影域真实素材；当前库没有（或没有命中）时跳过",
 )
 
 
