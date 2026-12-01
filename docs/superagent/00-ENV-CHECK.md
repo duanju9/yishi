@@ -25,7 +25,7 @@
 | GitHub CLI | **缺失**（`gh` 不在 PATH，无 `~/.config/gh`，无 GH_TOKEN） | `Get-Command gh` → MISSING |
 | tmux | **缺失**（Windows 无原生 tmux） | `Get-Command tmux` → 无 |
 | sqlite3 CLI | 缺失；用 python `sqlite3` 模块替代 | `Get-Command sqlite3` → 无 |
-| 网络 | SSH `git@github.com` 通（`git ls-remote` exit 0）；HTTPS 经本地代理 `127.0.0.1:10809` 通（`api.github.com` HTTP 200）；**未认证 API 已限流 403** | `git ls-remote`；`Invoke-WebRequest https://api.github.com/rate_limit` |
+| 网络 | SSH `git@github.com` 通（`ssh -T` → `Hi duanju9!`，4.5s）；`github.com` DNS 被污染（解析到 57.155.223.240），`~/.ssh/config` 已写死直连 IP 20.205.243.166 绕过；HTTPS 直连可用但慢（github.com 7.5s，codeload ≈20s），`raw.githubusercontent.com` 直连失败、走代理 `127.0.0.1:10809` 成功；**GitHub API 未认证可用，60 req/h**（2026-12-01 21:15 实测 `remaining=58`，`/repos/duanju9/yishi` 返回 200；此前的 403 是共享出口 IP 的限流，不是不可达） | `ssh -T`；`curl` 逐个端点实测；`/rate_limit` |
 | 硬件 | i7-12700H / 14C20T / 15.7 GB RAM，检查时**仅剩 1.3 GB 可用** | `Get-CimInstance Win32_*` |
 | 仓库 | `D:\黑客松\黑客松dsh`，分支 `feat/intent-recall`，HEAD `358326b`，56 commits，工作区干净 | `git status --porcelain` |
 | 代码规模 | `app/` 7,081 行（py+js+html+css），12 个测试文件 | 行数统计 |
@@ -42,7 +42,7 @@
 | G3 | 无 tmux | 上游 `scripts/dsh-superagent start` 直接不可用 | 我用后台 Job 直接跑 `dsh --profile superagent` 绕过 | 可绕 |
 | G4 | PATH 无 `dsh` CLI | 无法 `dsh superagent --from-default-profile` 建独立 profile | 装 npm 全局 `@deepseek-ai/dsh@0.2.1-rc.3` | 可解 |
 | G5 | 空闲内存 1.3 GB | 4 个 Worker 会 OOM；实际安全并发 **2–3** | 关掉 ChatGPT/WorkBuddy/ToDesk 等空闲进程 | 需你配合 |
-| G6 | 未认证 GitHub API 403 | 无法只读抓 Issue 做审计 | 与 G1 同解 | 可解 |
+| G6 | 未认证 API 只有 60 req/h | 够读 Issue/标签/PR 做去重，不够写 | 授权后解除 | 半阻塞 |
 
 ---
 
