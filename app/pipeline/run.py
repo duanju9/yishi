@@ -570,6 +570,33 @@ def _conflict_snapshot(state: dict, home: str, limit: int = 24) -> list[tuple]:
     return (same + other)[:limit]
 
 
+def _conflict_pairs(new_claims: list[tuple[dict, str]], old_pool: list[tuple],
+                    max_news: int = 6, max_olds: int = 6) -> list[tuple[list[tuple[str, str]], list[tuple]]]:
+    """把"新 claim × 旧知识"铺成成对候选，按新 claim 分组。
+
+    2026-12-01 实测：`find_conflicts` 让模型一次性从 5×3 里找矛盾，返回空；
+    同一对句子单独判却能正确判成冲突（why：「一个扔掉底砂，一个推荐保留底砂」）。
+    批越大越容易漏，所以每条新 claim 单独一组（≤6 对）判断。
+    """
+    groups = []
+    for k, nid in new_claims[:max_news]:
+        stmt = (k.get("statement") or "").strip()
+        if not stmt:
+            continue
+        pairs, index = [], []
+        seen: set[str] = set()
+        for onode, omove in old_pool[:max_olds]:
+            old = (omove.get("t") or "").strip()
+            if not old or old in seen:
+                continue
+            seen.add(old)
+            pairs.append((stmt, old))
+            index.append(((k, nid), (onode, omove)))
+        if pairs:
+            groups.append((pairs, index))
+    return groups
+
+
 def graft(rid: str, meta: dict, chs: list[dict], dur: float,
           overview: str = "", tags: list[str] | None = None,
           system: dict | None = None) -> dict:
@@ -728,30 +755,27 @@ def graft(rid: str, meta: dict, chs: list[dict], dur: float,
     if llm.available() and new_claims:
         old_pool = conflict_pool
         if old_pool:
-            news = [k["statement"] for k, _ in new_claims][:12]
-            olds = [m["t"] for _, m in old_pool]
-            try:
-                hits = llm.find_conflicts(news, olds)
-            except Exception:
-                hits = []
+            groups = _conflict_pairs(new_claims, old_pool)
             byid = {n["id"]: n for n in state["nodes"]}
-            for hit in hits:
-                k, nid = new_claims[hit["n"]]
-                onode, omove = old_pool[hit["o"]]
-                target = byid.get(nid)
-                if not target:
-                    continue
-                target.setdefault("conflicts", [])
-                if len(target["conflicts"]) >= 6:
-                    continue
-                conflict_n += 1
-                target["conflicts"].append({
-                    "a": k["statement"], "aFrom": meta.get("up") or "",
-                    "aQuality": quality_of(meta, len(new_claims)),
-                    "b": omove["t"], "bFrom": omove.get("from") or onode.get("title") or "已有",
-                    "bQuality": omove.get("q") or 0, "bNode": onode["id"],
-                    "why": hit.get("why") or "同一件事的两种说法",
-                })
+            for pairs, index in groups:
+                verdicts = llm.judge_pairs(pairs)
+                for ((k, nid), (onode, omove)), v in zip(index, verdicts):
+                    if (v or {}).get("relation") != "conflict":
+                        continue
+                    target = byid.get(nid)
+                    if not target:
+                        continue
+                    target.setdefault("conflicts", [])
+                    if len(target["conflicts"]) >= 6:
+                        continue
+                    conflict_n += 1
+                    target["conflicts"].append({
+                        "a": k["statement"], "aFrom": meta.get("up") or "",
+                        "aQuality": quality_of(meta, len(new_claims)),
+                        "b": omove["t"], "bFrom": omove.get("from") or onode.get("title") or "已有",
+                        "bQuality": omove.get("q") or 0, "bNode": onode["id"],
+                        "why": v.get("why") or "同一件事的两种说法",
+                    })
 
     # 新节点和旧知识的关系
     for n in state["nodes"]:
