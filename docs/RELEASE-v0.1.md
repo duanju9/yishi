@@ -37,7 +37,7 @@ cd <repo>
 |---|---|---|
 | 1 | ASR 噪声会变成节点标题（如「大家都你甜蜜的皮」） | 界面难看，不影响数据正确性（#16） |
 | 2 | `--force` 重灌同一视频会产生重复 segment/knowledge | 需要你手动删库重来，别用 `--force` |
-| 3 | 交互层（点击、抽屉、冲突展开）未做浏览器自动化验证 | 只验证了静态渲染与 API |
+| 3 | 交互层只验证了「点节点开抽屉 + 认可全流程」 | 冲突展开、召回交互、移动端仍未验证（NOT_RUN） |
 | 4 | 普通 LLM 与弈识的同题对照没有基线 | #13 一直 NOT_RUN，不能宣称"比大模型强" |
 | 5 | `asr.py` 硬编码了 `C:\Users\DuanJu` 的模型路径 | 换机器会找不到模型（运行期未回显） |
 | 6 | 「认可不算掌握」是行为变更 | 前端还显示原来的掌握度数字，可能看着没反应 |
@@ -50,7 +50,7 @@ cd <repo>
 | 共享契约 | `docs/contracts.md` |
 | H3 真实摄入 | `docs/testlog/H3-2026-12-01.md` |
 | H6 首次碰撞 | `docs/testlog/H6-2026-12-01.md` |
-| H8 端到端 + 截图 | `docs/testlog/H8-2026-12-01.md`、`docs/testlog/img/h8-home-rendered.png` |
+| H8 端到端 + 截图 | `docs/testlog/H8-2026-12-01.md`、`docs/testlog/img/h8-home-rendered.png` |\n| H8 交互（CDP） | `docs/testlog/H8-interaction.md`、`docs/testlog/img/h8-drawer-commit.png` |
 | 独立 QA（三轮） | `docs/testlog/T06-QA.md`、`T06-QA-r2.md`、`T06-QA-r3.md` |
 | 架构决策 | `docs/adr/ADR-001-state-separation.md` |
 | 开发进度 | `PROGRESS.md` |
