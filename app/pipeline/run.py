@@ -18,8 +18,11 @@ import store
 ROOT = store.ROOT
 
 
-def _locate(chapter: dict, statement: str) -> float:
-    """把一句知识放回它最可能被说出来的那条字幕上，拿到真实秒数。"""
+def _locate(chapter: dict, statement: str) -> float | None:
+    """把一句知识放回它最可能被说出来的那条字幕上，拿到真实秒数。
+
+    找不到任何字面重合就返回 None：宁可这条不入库，也不拿章节起点冒充证据秒数。
+    """
     def grams(s):
         t = "".join(c for c in s if c.isalnum())
         return {t[i:i + 2] for i in range(len(t) - 1)}
@@ -33,6 +36,8 @@ def _locate(chapter: dict, statement: str) -> float:
         s = len(g & target) / len(target or {1})
         if s > score:
             best, score, best_t = cue, s, cue.get("start", best_t)
+    if best is None:
+        return None
     return round(best_t, 2)
 
 
@@ -224,6 +229,7 @@ def _run(rid: str, max_seconds: float) -> None:
     # 4.5 用 DeepSeek 理解内容：一次调用产出章节 + claim（含内核/层级）+ 体系主干
     #     不可用时退回规则抽取（不阻断流水线）
     llm_info = None
+    llm_ok = False
     if llm.available():
         _stage(rid, "DeepSeek 理解内容", 78)
         try:
@@ -251,11 +257,14 @@ def _run(rid: str, max_seconds: float) -> None:
                     stmt = str(k.get("statement") or "").strip()
                     if not stmt:
                         continue
+                    t = _locate(ch, stmt)
+                    if t is None:
+                        continue      # 字幕里找不到对应句子：证据不足，不入库
                     items.append({"name": str(k.get("name") or stmt[:10])[:14],
                                   "statement": stmt[:80],
                                   "kind": k.get("kind") if k.get("kind") in
                                   ("concept", "method", "principle", "point") else "point",
-                                  "t": _locate(ch, stmt),
+                                  "t": t,
                                   # 同一次理解产出的结构标注，随 claim 一起带走
                                   "core": k.get("core") or "",
                                   "level": k.get("level") or "",
@@ -267,6 +276,11 @@ def _run(rid: str, max_seconds: float) -> None:
             store.update_resource(rid, analyzer="deepseek")
             store.log("llm", f"DeepSeek 完成理解：{len(llm_info.get('chapters') or {})} 章",
                       {"resource": rid})
+            llm_ok = True
+
+    if not llm_ok:
+        # 模型不可用或调用失败：如实标成规则抽取，不冒充分析器结果
+        store.update_resource(rid, analyzer="rule")
 
     # 5. 关键帧 + 知识单元
     _stage(rid, "抽取关键帧", 82)

@@ -273,8 +273,8 @@ def clean_claims(chapter_text: str, items: list[dict]) -> list[dict]:
         if not st:
             continue
         quote = str(it.get("quote") or "").strip()
-        if quote and quote not in text:
-            continue                      # 引文对不上原文 → 丢弃
+        if not quote or quote not in text:
+            continue                      # 没有引文，或引文对不上原文 → 丢弃
         level = it.get("level") if it.get("level") in ("foundation", "scenario") else ""
         kind = it.get("kind") if it.get("kind") in ("concept", "method", "principle", "point") else "point"
         out.append({
@@ -305,6 +305,7 @@ def analyze_full(meta: dict, chapters: list[dict], batch: int = 6) -> dict:
     out["skipped"] = [c["idx"] for c in skip]
     out["stats"]["skipped"] = len(skip)
     out["stats"]["sent"] = len(send)
+    ok_batches = 0
 
     for i in range(0, len(send), batch):
         chunk = send[i:i + batch]
@@ -322,6 +323,7 @@ def analyze_full(meta: dict, chapters: list[dict], batch: int = 6) -> dict:
         except Exception:
             continue
 
+        ok_batches += 1
         by_idx = {c["idx"]: c for c in chunk}
         for ch in (data.get("chapters") or []):
             idx = ch.get("idx")
@@ -343,6 +345,9 @@ def analyze_full(meta: dict, chapters: list[dict], batch: int = 6) -> dict:
                              "trunks": sysd.get("trunks")[:4]}
         out["transfers"].extend(data.get("transfers") or [])
 
+    if send and ok_batches == 0:
+        # 一个批次都没成功：不能把"空的成功"交给调用方，否则会被标成模型结果
+        raise RuntimeError(f"模型调用全部失败（{len(send)} 章，{ok_batches} 批成功）")
     return out
 
 
