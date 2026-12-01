@@ -1,4 +1,4 @@
-# 建立 GitHub Issue 协作协议（幂等：重复跑不会重复建）
+﻿# 建立 GitHub Issue 协作协议（幂等：重复跑不会重复建）
 # 用法：pwsh -File tools/setup_github_protocol.ps1
 # 前置：gh auth status 必须 exit 0（由人完成授权）
 #
