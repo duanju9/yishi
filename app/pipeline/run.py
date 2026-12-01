@@ -280,7 +280,7 @@ def _run(rid: str, max_seconds: float) -> None:
 
     if not llm_ok:
         # 模型不可用或调用失败：如实标成规则抽取，不冒充分析器结果
-        store.update_resource(rid, analyzer="rule")
+        store.update_resource(rid, analyzer="rules")
 
     # 5. 关键帧 + 知识单元
     _stage(rid, "抽取关键帧", 82)
