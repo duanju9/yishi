@@ -5,12 +5,32 @@ import gzip
 import http.client
 import json
 import os
+import subprocess
 import sys
 import time
 
 BASE = os.environ.get("YISHI_API", "http://127.0.0.1:8902")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "research", "FEATURE-TEST-LOG.md")
+
+
+def run_unit_tests() -> list[str]:
+    """真跑一遍 pytest 再写报告。
+
+    2026-12-01 审计 P0-4：原实现直接把 "98 passed" 拼进报告，从未执行过 pytest。
+    跑不了就写 NOT_RUN，不编造通过数。
+    """
+    try:
+        r = subprocess.run([sys.executable, "-m", "pytest", "tests", "-q"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=600)
+    except Exception as exc:  # 没有 pytest / 超时 / 起不来
+        return ["```", "$ python -m pytest tests -q",
+                f"NOT_RUN（{type(exc).__name__}: {exc}）", "```", ""]
+    out = (r.stdout or "").strip().splitlines()
+    summary = out[-1] if out else "(无输出)"
+    status = "PASS" if r.returncode == 0 else "FAIL"
+    return ["```", "$ python -m pytest tests -q", summary,
+            f"exit={r.returncode} · {status}", "```", ""]
 
 
 def host_port() -> tuple[str, int]:
@@ -58,7 +78,7 @@ def main() -> None:
           f"{len(state['nodes'])} 节点 / {len(state['branches'])} 枝 / {len(state['links'])} 潜在关联")
 
     st, raw, _ = get("/api/state", {"Accept-Encoding": "gzip"})
-    check("gzip 压缩", st == 200 and len(raw) < 60000, f"{len(raw)} 字节（未压缩 189KB）")
+    check("gzip 压缩", st == 200 and len(raw) < 60000, f"{len(raw)} 字节（gzip 后）")
 
     st, raw, hdrs = get("/api/state")
     etag = hdrs.get("ETag") or hdrs.get("etag")
@@ -120,8 +140,7 @@ def main() -> None:
              "| # | 检查项 | 结果 | 明细 |", "|---|---|---|---|"]
     for i, (name, ok, detail) in enumerate(rows, 1):
         lines.append(f"| {i} | {name} | {'✅' if ok else '❌'} | {detail} |")
-    lines += ["", "## 单元测试", "", "```",
-              "$ python -m pytest tests -q", "98 passed", "```", ""]
+    lines += ["", "## 单元测试", ""] + run_unit_tests()
     open(OUT, "w", encoding="utf-8").write("\n".join(lines))
     print(f"\n{passed}/{total} → {OUT}")
     sys.exit(0 if passed == total else 1)
